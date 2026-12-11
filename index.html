@@ -292,6 +292,9 @@
         </div>
 
         <!-- Evidencia Fotográfica Pública (hasta 4 fotos) -->
+        <div id="mob-sync-banner" class="hidden text-center text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-xl px-3 py-2">
+          ☁️ Sincronizando datos y fotografías desde la nube...
+        </div>
         <div id="mob-photos-section" class="hidden border border-slate-200 rounded-2xl p-3.5 bg-slate-50/70 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Fotografías del Bien</span>
@@ -361,9 +364,12 @@
         <span id="gsheet-status" class="text-[11px] font-semibold text-emerald-800 bg-white border border-emerald-200 px-2.5 py-1 rounded-lg">
           Conectado a Google Sheets
         </span>
-        <a id="gsheet-test-link" href="https://script.google.com/macros/s/AKfycbwh4WI0hFBp1JA47G_o50oUca1C1_k1Ty2uzGNwyesfiFrLK_36MfikYqCNMh-c51Fctg/exec" target="_blank" class="px-2.5 py-1 rounded-lg border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-semibold transition">
+        <a id="gsheet-test-link" href="https://script.google.com/macros/s/AKfycbxdyu0TeSt4KDlcyThvlYlY_HZX_NY1nZd0T7x4yfQGxfj7XcL9Rn_mJWmqX1IwlcG4Bg/exec" target="_blank" class="px-2.5 py-1 rounded-lg border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-semibold transition">
           Probar URL ↗
         </a>
+        <button type="button" onclick="testDriveConnection()" class="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-[11px] font-semibold transition">
+          🔍 Probar Drive
+        </button>
         <button type="button" onclick="openGSheetHelpModal()" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-[11px] font-semibold transition">
           Ver Guía / Script
         </button>
@@ -567,7 +573,7 @@
 <div id="photo-lightbox" onclick="closePhotoLightbox()" class="fixed inset-0 bg-slate-950/85 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
   <div class="relative max-w-3xl w-full flex flex-col items-center" onclick="event.stopPropagation()">
     <button type="button" onclick="closePhotoLightbox()" class="self-end mb-2 px-3 py-1.5 rounded-xl bg-white text-slate-900 text-xs font-bold shadow">✕ Cerrar</button>
-    <img id="lightbox-img" src="" alt="Vista ampliada" class="max-h-[80vh] w-auto rounded-2xl border-2 border-white/20 shadow-2xl object-contain bg-slate-900">
+    <img id="lightbox-img" src="" alt="Vista ampliada" referrerpolicy="no-referrer" onerror="handlePhotoImgError(this)" class="max-h-[80vh] w-auto rounded-2xl border-2 border-white/20 shadow-2xl object-contain bg-slate-900">
   </div>
 </div>
 
@@ -607,17 +613,34 @@
       <li>Borra todo el código que aparece y pega el siguiente código completo:</li>
     </ol>
     <div class="relative">
-      <textarea id="apps-script-code" readonly rows="12" class="w-full font-mono text-[11px] bg-slate-900 text-emerald-300 p-3 rounded-xl border border-slate-700">function doGet() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
-  const rows = sheet.getDataRange().getValues();
-  if (rows.length <= 1) return ContentService.createTextOutput(JSON.stringify([])).setMimeType(ContentService.MimeType.JSON);
-  const headers = rows[0];
-  const data = rows.slice(1).map(r => {
-    const obj = {};
-    headers.forEach((h, i) => obj[h] = r[i]);
-    return obj;
-  });
-  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+      <textarea id="apps-script-code" readonly rows="12" class="w-full font-mono text-[11px] bg-slate-900 text-emerald-300 p-3 rounded-xl border border-slate-700">function autorizarPermisosDrive() {
+  const folder = getOrCreatePhotoFolder();
+  Logger.log('Carpeta lista: ' + folder.getName() + ' -> ' + folder.getUrl());
+}
+
+function doGet(e) {
+  try {
+    if (e && e.parameter && e.parameter.action === 'testDrive') {
+      const folder = getOrCreatePhotoFolder();
+      return ContentService.createTextOutput(JSON.stringify({
+        ok: true,
+        folderName: folder.getName(),
+        folderUrl: folder.getUrl()
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+    const rows = sheet.getDataRange().getValues();
+    if (rows.length <= 1) return ContentService.createTextOutput(JSON.stringify([])).setMimeType(ContentService.MimeType.JSON);
+    const headers = rows[0];
+    const data = rows.slice(1).map(r => {
+      const obj = {};
+      headers.forEach((h, i) => obj[h] = r[i]);
+      return obj;
+    });
+    return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
+  }
 }
 
 function getOrCreatePhotoFolder() {
@@ -641,47 +664,51 @@ function saveBase64ToDrive(dataUrl, fileName) {
 }
 
 function doPost(e) {
-  const payload = JSON.parse(e.postData.contents);
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
-  if (payload.action === 'uploadPhoto') {
-    const url = saveBase64ToDrive(payload.dataUrl, payload.fileName || 'BIEN.jpg');
-    const rows = sheet.getDataRange().getValues();
-    const slotCol = 10 + (Number(payload.slot) || 1); // F1=col 11, F2=col 12, F3=col 13, F4=col 14
-    for (let i = 1; i < rows.length; i++) {
-      if (String(rows[i][0]) === String(payload.recordId)) {
-        sheet.getRange(i + 1, slotCol).setValue(url);
-        break;
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+    if (payload.action === 'uploadPhoto') {
+      const url = saveBase64ToDrive(payload.dataUrl, payload.fileName || 'BIEN.jpg');
+      const rows = sheet.getDataRange().getValues();
+      const slotCol = 10 + (Number(payload.slot) || 1); // F1=col 11, F2=col 12, F3=col 13, F4=col 14
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === String(payload.recordId)) {
+          sheet.getRange(i + 1, slotCol).setValue(url);
+          break;
+        }
       }
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, url: url })).setMimeType(ContentService.MimeType.JSON);
     }
-    return ContentService.createTextOutput(JSON.stringify({ ok: true, url: url })).setMimeType(ContentService.MimeType.JSON);
+    const records = payload.records || [];
+    if (!Array.isArray(records) || records.length === 0) {
+      return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Sin registros' })).setMimeType(ContentService.MimeType.JSON);
+    }
+    const headers = ['id', 'NI', 'DE', 'ES', 'PR', 'NF', 'FE', 'NS', 'MA', 'MO', 'F1', 'F2', 'F3', 'F4'];
+    const existingRows = sheet.getDataRange().getValues();
+    const existingPhotoMap = {};
+    for (let i = 1; i < existingRows.length; i++) {
+      existingPhotoMap[String(existingRows[i][0])] = [existingRows[i][10] || '', existingRows[i][11] || '', existingRows[i][12] || '', existingRows[i][13] || ''];
+    }
+    const matrix = records.map(r => {
+      const prev = existingPhotoMap[String(r.id)] || ['', '', '', ''];
+      const resolveField = (val, prevVal, suffix) => {
+        if (val === '__KEEP__') return prevVal;
+        if (val && typeof val === 'string' && val.startsWith('data:image')) return saveBase64ToDrive(val, (r.NI || 'BIEN') + suffix);
+        return val ?? '';
+      };
+      const f1 = resolveField(r.F1, prev[0], '_1.jpg');
+      const f2 = resolveField(r.F2, prev[1], '_2.jpg');
+      const f3 = resolveField(r.F3, prev[2], '_3.jpg');
+      const f4 = resolveField(r.F4, prev[3], '_4.jpg');
+      return [r.id ?? '', r.NI ?? '', r.DE ?? '', r.ES ?? '', r.PR ?? '', r.NF ?? '', r.FE ?? '', r.NS ?? '', r.MA ?? '', r.MO ?? '', f1, f2, f3, f4];
+    });
+    sheet.clearContents();
+    sheet.appendRow(headers);
+    sheet.getRange(2, 1, matrix.length, headers.length).setValues(matrix);
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, count: records.length })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
   }
-  const records = payload.records || [];
-  if (!Array.isArray(records) || records.length === 0) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Sin registros' })).setMimeType(ContentService.MimeType.JSON);
-  }
-  const headers = ['id', 'NI', 'DE', 'ES', 'PR', 'NF', 'FE', 'NS', 'MA', 'MO', 'F1', 'F2', 'F3', 'F4'];
-  const existingRows = sheet.getDataRange().getValues();
-  const existingPhotoMap = {};
-  for (let i = 1; i < existingRows.length; i++) {
-    existingPhotoMap[String(existingRows[i][0])] = [existingRows[i][10] || '', existingRows[i][11] || '', existingRows[i][12] || '', existingRows[i][13] || ''];
-  }
-  const matrix = records.map(r => {
-    const prev = existingPhotoMap[String(r.id)] || ['', '', '', ''];
-    const resolveField = (val, prevVal, suffix) => {
-      if (val === '__KEEP__') return prevVal;
-      if (val && typeof val === 'string' && val.startsWith('data:image')) return saveBase64ToDrive(val, (r.NI || 'BIEN') + suffix);
-      return val ?? '';
-    };
-    const f1 = resolveField(r.F1, prev[0], '_1.jpg');
-    const f2 = resolveField(r.F2, prev[1], '_2.jpg');
-    const f3 = resolveField(r.F3, prev[2], '_3.jpg');
-    const f4 = resolveField(r.F4, prev[3], '_4.jpg');
-    return [r.id ?? '', r.NI ?? '', r.DE ?? '', r.ES ?? '', r.PR ?? '', r.NF ?? '', r.FE ?? '', r.NS ?? '', r.MA ?? '', r.MO ?? '', f1, f2, f3, f4];
-  });
-  sheet.clearContents();
-  sheet.appendRow(headers);
-  sheet.getRange(2, 1, matrix.length, headers.length).setValues(matrix);
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, count: records.length })).setMimeType(ContentService.MimeType.JSON);
 }</textarea>
       <button type="button" onclick="copyAppsScriptCode()" class="mt-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">
         Copiar Código Apps Script
@@ -727,7 +754,7 @@ const GSHEET_KEY = 'demo_ia_gsheet_webhook_v1';
 const ADMIN_PASS = '12345';
 
 const DEFAULT_PUBLIC_URL = 'https://ludusteamx.github.io/inventario-sma';
-const DEFAULT_GSHEET_URL = 'https://script.google.com/macros/s/AKfycbwh4WI0hFBp1JA47G_o50oUca1C1_k1Ty2uzGNwyesfiFrLK_36MfikYqCNMh-c51Fctg/exec';
+const DEFAULT_GSHEET_URL = 'https://script.google.com/macros/s/AKfycbxdyu0TeSt4KDlcyThvlYlY_HZX_NY1nZd0T7x4yfQGxfj7XcL9Rn_mJWmqX1IwlcG4Bg/exec';
 
 let rowsData = JSON.parse(localStorage.getItem(STORE_KEY)) || BASE_DATA;
 let basePublicUrl = localStorage.getItem(URL_KEY) || DEFAULT_PUBLIC_URL;
@@ -897,25 +924,38 @@ function applyRoleUI() {
 // =========================================================================
 // UTILIDADES DE FOTOGRAFÍAS Y FORMATO DE FECHAS
 // =========================================================================
+function getDriveFileId(url) {
+  if (!url || typeof url !== 'string') return '';
+  const m = url.match(/[?&]id=([a-zA-Z0-9_-]+)/) || url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  return m ? m[1] : '';
+}
+
 function normalizePhotoUrl(url) {
   if (!url || typeof url !== 'string') return '';
   const trimmed = url.trim();
   if (!trimmed || trimmed === '__KEEP_OR_LATEST__' || trimmed === '__KEEP__') return '';
   if (trimmed.startsWith('data:image')) return trimmed;
-  const idMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/) || trimmed.match(/\/d\/([a-zA-Z0-9_-]+)/);
-  if (idMatch && idMatch[1]) {
-    return `https://lh3.googleusercontent.com/d/${idMatch[1]}=w1000`;
+  const fileId = getDriveFileId(trimmed);
+  if (fileId) {
+    return `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`;
   }
   return trimmed;
 }
 
-function getPhotoFallbackUrl(url) {
-  if (!url || typeof url !== 'string') return '';
-  const idMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-  if (idMatch && idMatch[1]) {
-    return `https://drive.google.com/thumbnail?id=${idMatch[1]}&sz=w1000`;
+function handlePhotoImgError(imgEl) {
+  if (!imgEl) return;
+  const fileId = imgEl.getAttribute('data-drive-id');
+  if (!fileId) return;
+  const step = Number(imgEl.getAttribute('data-fb-step') || '0');
+  if (step === 0) {
+    imgEl.setAttribute('data-fb-step', '1');
+    imgEl.src = `https://lh3.googleusercontent.com/d/${fileId}=w1000`;
+  } else if (step === 1) {
+    imgEl.setAttribute('data-fb-step', '2');
+    imgEl.src = `https://drive.google.com/uc?export=view&id=${fileId}`;
+  } else {
+    imgEl.onerror = null;
   }
-  return '';
 }
 
 function getRecordPhotos(rec) {
@@ -951,6 +991,9 @@ function openPhotoLightbox(src) {
   const box = document.getElementById('photo-lightbox');
   const img = document.getElementById('lightbox-img');
   if (box && img && src) {
+    const fileId = getDriveFileId(src);
+    img.setAttribute('data-drive-id', fileId);
+    img.setAttribute('data-fb-step', '0');
     img.src = src;
     box.classList.remove('hidden');
     box.classList.add('flex');
@@ -1075,10 +1118,10 @@ function renderFormPhotosPreview() {
   }
 
   grid.innerHTML = currentFormPhotos.map((src, idx) => {
-    const fb = getPhotoFallbackUrl(src);
+    const fileId = getDriveFileId(src);
     return `
       <div class="relative group rounded-xl overflow-hidden border border-slate-200 bg-white shadow-2xs">
-        <img src="${src}" ${fb ? `onerror="this.onerror=null;this.src='${fb}'"` : ''} alt="Foto ${idx + 1}" onclick="openPhotoLightbox(this.src)" class="w-full h-24 object-cover cursor-zoom-in">
+        <img src="${src}" referrerpolicy="no-referrer" data-drive-id="${fileId}" data-fb-step="0" onerror="handlePhotoImgError(this)" alt="Foto ${idx + 1}" onclick="openPhotoLightbox(this.src)" class="w-full h-24 object-cover cursor-zoom-in">
         <span class="absolute top-1 left-1 bg-slate-900/80 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">#${idx + 1}</span>
         <div class="grid grid-cols-2 divide-x divide-slate-200 border-t border-slate-200 bg-slate-50 text-[10px] font-semibold">
           <button type="button" onclick="triggerReplaceFormPhoto(${idx})" class="py-1 text-blue-700 hover:bg-blue-50 transition">Sustituir</button>
@@ -1179,10 +1222,10 @@ function renderPhotosInContainers(rec) {
       mobSec.classList.remove('hidden');
       if (mobCnt) mobCnt.textContent = `${photos.length} / 4`;
       mobGrid.innerHTML = photos.map((src, idx) => {
-        const fb = getPhotoFallbackUrl(src);
+        const fileId = getDriveFileId(src);
         return `
           <button type="button" onclick="openPhotoLightbox(this.querySelector('img').src)" class="group relative rounded-xl overflow-hidden border border-slate-200 bg-white shadow-2xs focus:outline-none">
-            <img src="${src}" ${fb ? `onerror="this.onerror=null;this.src='${fb}'"` : ''} alt="Evidencia ${idx + 1}" class="w-full h-28 object-cover group-hover:scale-105 transition duration-200">
+            <img src="${src}" referrerpolicy="no-referrer" data-drive-id="${fileId}" data-fb-step="0" onerror="handlePhotoImgError(this)" alt="Evidencia ${idx + 1}" class="w-full h-28 object-cover group-hover:scale-105 transition duration-200">
             <span class="absolute bottom-1 right-1 bg-slate-900/75 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">${idx + 1}</span>
           </button>
         `;
@@ -1199,10 +1242,10 @@ function renderPhotosInContainers(rec) {
     if (photos.length > 0) {
       scanBox.classList.remove('hidden');
       scanGrid.innerHTML = photos.map((src, idx) => {
-        const fb = getPhotoFallbackUrl(src);
+        const fileId = getDriveFileId(src);
         return `
           <button type="button" onclick="openPhotoLightbox(this.querySelector('img').src)" class="group relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shadow-2xs">
-            <img src="${src}" ${fb ? `onerror="this.onerror=null;this.src='${fb}'"` : ''} alt="Evidencia ${idx + 1}" class="w-full h-24 object-cover group-hover:scale-105 transition">
+            <img src="${src}" referrerpolicy="no-referrer" data-drive-id="${fileId}" data-fb-step="0" onerror="handlePhotoImgError(this)" alt="Evidencia ${idx + 1}" class="w-full h-24 object-cover group-hover:scale-105 transition">
             <span class="absolute bottom-1 right-1 bg-slate-900/75 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">#${idx + 1}</span>
           </button>
         `;
@@ -1242,11 +1285,14 @@ function saveGSheetUrl() {
 }
 
 async function syncFromGoogleSheets(manual = false) {
+  const mobBanner = document.getElementById('mob-sync-banner');
   if (!gsheetWebhookUrl) {
     updateGSheetStatus('Sin conectar (solo local)', false);
+    if (mobBanner) mobBanner.classList.add('hidden');
     return;
   }
   updateGSheetStatus('Sincronizando con nube...');
+  if (mobBanner) mobBanner.classList.remove('hidden');
   try {
     const sep = gsheetWebhookUrl.includes('?') ? '&' : '?';
     const res = await fetch(`${gsheetWebhookUrl}${sep}t=${Date.now()}`);
@@ -1281,7 +1327,20 @@ async function syncFromGoogleSheets(manual = false) {
         };
       });
       try { localStorage.setItem(STORE_KEY, JSON.stringify(rowsData)); } catch (_) {}
-      selectRecord(currentId);
+
+      const params = new URLSearchParams(window.location.search);
+      const idParam = params.get('id');
+      const niParam = params.get('ni');
+      let targetId = currentId;
+      if (idParam) {
+        const foundById = rowsData.find(r => String(r.id) === String(idParam));
+        if (foundById) targetId = foundById.id;
+      } else if (niParam) {
+        const foundByNi = rowsData.find(r => r.NI.toLowerCase() === niParam.toLowerCase());
+        if (foundByNi) targetId = foundByNi.id;
+      }
+
+      selectRecord(targetId);
       renderTable();
       renderLabelSelector();
       renderBatchPreview();
@@ -1299,6 +1358,8 @@ async function syncFromGoogleSheets(manual = false) {
         : 'Sin conexión a nube (usando caché local)',
       true
     );
+  } finally {
+    if (mobBanner) mobBanner.classList.add('hidden');
   }
 }
 
@@ -1315,16 +1376,37 @@ async function postToAppsScript(bodyObj) {
     try {
       return JSON.parse(text);
     } catch (_) {
-      return { ok: res.ok, raw: text };
+      return { ok: false, error: 'El Apps Script devolvió una respuesta no válida (revisa permisos de Drive o implementa Nueva versión).', raw: text.slice(0, 200) };
     }
-  } catch (_) {
-    await fetch(gsheetWebhookUrl, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: payloadStr
-    });
-    return { ok: true, opaque: true };
+  } catch (err) {
+    return { ok: false, error: 'Error de conexión/permisos con Google Apps Script. Abre Apps Script, ejecuta "autorizarPermisosDrive" e implementa una Nueva versión.' };
+  }
+}
+
+async function testDriveConnection() {
+  if (!gsheetWebhookUrl) {
+    updateGSheetStatus('No hay URL de Apps Script configurada.', true);
+    return;
+  }
+  showUploadBlockingModal('Probando conexión con Google Drive...', 'Verificando permisos y carpeta INV SMA...');
+  try {
+    const sep = gsheetWebhookUrl.includes('?') ? '&' : '?';
+    const res = await fetch(`${gsheetWebhookUrl}${sep}action=testDrive&t=${Date.now()}`);
+    const data = await res.json();
+    if (data && data.ok && data.folderUrl) {
+      updateGSheetStatus(`✓ Drive listo: carpeta ${data.folderName}`);
+      finishUploadBlockingModal(true, '¡Google Drive conectado!', `La carpeta "${data.folderName}" existe y tiene permisos activos. Ya puedes guardar fotos.`);
+      const progEl = document.getElementById('upload-modal-progress-box');
+      if (progEl) {
+        progEl.innerHTML = `Carpeta lista: <strong>${data.folderName}</strong> — <a href="${data.folderUrl}" target="_blank" class="underline text-blue-700">Abrir carpeta en Drive ↗</a>`;
+      }
+    } else if (Array.isArray(data)) {
+      finishUploadBlockingModal(false, 'Falta actualizar el Apps Script', 'Tu URL sigue corriendo la versión vieja del script. Pega el código nuevo de "Ver Guía / Script", ejecuta "autorizarPermisosDrive" e implementa una Nueva versión.');
+    } else {
+      finishUploadBlockingModal(false, 'Error de permisos en Drive', data.error || 'No se pudo acceder a Google Drive desde Apps Script.');
+    }
+  } catch (err) {
+    finishUploadBlockingModal(false, 'Error al conectar con Drive', 'No se pudo comprobar Drive. Verifica en Apps Script que ejecutaste "autorizarPermisosDrive" e implementaste con acceso "Cualquier usuario".');
   }
 }
 
@@ -1362,7 +1444,10 @@ async function pushToGoogleSheets(manual = false, modifiedRecord = null) {
       };
     });
 
-    await postToAppsScript({ action: 'saveAll', records: lightweightRecords });
+    const saveResp = await postToAppsScript({ action: 'saveAll', records: lightweightRecords });
+    if (!saveResp || saveResp.ok === false) {
+      throw new Error((saveResp && saveResp.error) || 'No se pudo guardar en Google Sheets.');
+    }
 
     // 2) Subimos una por una las fotos nuevas (data:image) hacia Drive y guardamos el enlace real
     const targets = modifiedRecord ? [modifiedRecord] : rowsData.filter(r =>
@@ -1375,7 +1460,7 @@ async function pushToGoogleSheets(manual = false, modifiedRecord = null) {
 
     let uploadedCount = 0;
     let driveUrlCount = 0;
-    let hadOpaqueUpload = false;
+    let lastUploadError = '';
 
     for (const rec of targets) {
       const slots = ['F1', 'F2', 'F3', 'F4'];
@@ -1394,14 +1479,14 @@ async function pushToGoogleSheets(manual = false, modifiedRecord = null) {
             fileName: `${rec.NI || 'BIEN'}_${idx + 1}.jpg`,
             dataUrl: val
           });
-          if (resp && resp.url) {
+          if (resp && resp.ok && resp.url) {
             driveUrlCount++;
             const normalized = normalizePhotoUrl(resp.url);
             rec[slotKey] = normalized;
             const rowIdx = rowsData.findIndex(r => String(r.id) === String(rec.id));
             if (rowIdx >= 0) rowsData[rowIdx][slotKey] = normalized;
-          } else if (resp && resp.opaque) {
-            hadOpaqueUpload = true;
+          } else {
+            lastUploadError = (resp && resp.error) || 'Apps Script no devolvió enlace de Google Drive.';
           }
         }
       }
@@ -1413,18 +1498,13 @@ async function pushToGoogleSheets(manual = false, modifiedRecord = null) {
 
     isSavingCloud = false;
     if (uploadedCount > 0 && driveUrlCount === uploadedCount) {
-      const okMsg = `✓ Guardado en Google Sheets y ${driveUrlCount} foto(s) subidas a Google Drive.`;
+      const okMsg = `✓ Guardado en Google Sheets y ${driveUrlCount} foto(s) subidas a Google Drive (carpeta INV SMA).`;
       updateGSheetStatus(okMsg);
       finishUploadBlockingModal(true, '¡Listo! Ya puedes seguir', okMsg);
-    } else if (uploadedCount > 0 && hadOpaqueUpload) {
-      const okMsg = `✓ Se enviaron los datos y ${uploadedCount} foto(s) a Google Sheets y Drive.`;
-      updateGSheetStatus(okMsg);
-      finishUploadBlockingModal(true, '¡Listo! Ya puedes seguir', okMsg);
-      setTimeout(() => syncFromGoogleSheets(false), 4500);
-    } else if (uploadedCount > 0 && driveUrlCount === 0) {
-      const warnMsg = 'Fotos guardadas en equipo. Actualiza e implementa el Apps Script para subirlas a Drive.';
+    } else if (uploadedCount > 0) {
+      const warnMsg = `No se guardaron en Drive (${driveUrlCount}/${uploadedCount}): ${lastUploadError}`;
       updateGSheetStatus(warnMsg, true);
-      finishUploadBlockingModal(false, 'Aviso: Revisa el Apps Script', warnMsg);
+      finishUploadBlockingModal(false, 'No se subió a Google Drive', warnMsg);
     } else {
       const okMsg = '✓ Datos guardados correctamente en Google Sheets.';
       updateGSheetStatus(okMsg);
@@ -1433,9 +1513,9 @@ async function pushToGoogleSheets(manual = false, modifiedRecord = null) {
   } catch (err) {
     console.warn('Error guardando en Google Sheets:', err);
     isSavingCloud = false;
-    const errMsg = 'Guardado local (sin red para subir a la nube en este momento).';
+    const errMsg = err && err.message ? err.message : 'Sin conexión para subir a la nube.';
     updateGSheetStatus(errMsg, true);
-    finishUploadBlockingModal(false, 'Guardado solo en este equipo', errMsg);
+    finishUploadBlockingModal(false, 'Error al guardar en la nube', errMsg);
   }
 }
 
@@ -2236,9 +2316,11 @@ Object.assign(window, {
   captureLivePhotoFrame,
   openPhotoLightbox,
   closePhotoLightbox,
+  handlePhotoImgError,
   saveGSheetUrl,
   syncFromGoogleSheets,
   pushToGoogleSheets,
+  testDriveConnection,
   openGSheetHelpModal,
   closeGSheetHelpModal,
   copyAppsScriptCode,
