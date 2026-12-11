@@ -1,0 +1,2293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Inventario Municipal SMA — ZEBRA ZD421</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  .label-1x3 {
+    width: 3in;
+    height: 1in;
+    box-sizing: border-box;
+  }
+  @media print {
+    @page {
+      size: 3in 1in;
+      margin: 0;
+    }
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      width: 3in;
+      height: 1in;
+    }
+    body * { visibility: hidden; }
+    #print-label, #print-label * { visibility: visible; }
+    #print-label {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 3in !important;
+      height: 1in !important;
+      margin: 0 !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    body.printing-batch #print-label,
+    body.printing-batch #print-label * { visibility: hidden !important; }
+    body.printing-batch #batch-print-area,
+    body.printing-batch #batch-print-area * { visibility: visible !important; }
+    body.printing-batch #batch-print-area {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 3in !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    body.printing-batch .batch-label-item {
+      width: 3in !important;
+      height: 1in !important;
+      margin: 0 !important;
+      padding: 0.04in 0.06in !important;
+      border: none !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+      page-break-after: always;
+      break-after: page;
+    }
+  }
+  @media print {
+    html.printing-sheet,
+    html.printing-sheet body {
+      width: 100% !important;
+      height: auto !important;
+      overflow: visible !important;
+      background: #ffffff !important;
+    }
+    html.printing-sheet #print-label,
+    html.printing-sheet #print-label * {
+      visibility: hidden !important;
+    }
+    html.printing-sheet #view-mobile,
+    html.printing-sheet #view-mobile * {
+      visibility: visible !important;
+    }
+    html.printing-sheet #view-mobile {
+      position: static !important;
+      width: 100% !important;
+      max-width: 4.5in !important;
+      margin: 0 auto !important;
+      padding: 0.25in !important;
+      display: block !important;
+    }
+    html.printing-sheet #mob-admin-actions,
+    html.printing-sheet #btn-print-quarter-sheet {
+      display: none !important;
+    }
+  }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+
+<!-- CABECERA PRINCIPAL -->
+<header id="main-header" class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-xs tracking-wide shadow">
+        SMA
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Sistema de Inventario — SMA</h1>
+        <p id="header-subtitle" class="text-[11px] text-slate-500">Consulta pública de ficha técnica</p>
+      </div>
+    </div>
+
+    <!-- Botón de acceso para usuarios públicos -->
+    <div id="public-nav" class="flex items-center gap-2">
+      <button onclick="openAuthModal()" class="px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition flex items-center gap-1.5">
+        <span>🔒 Acceso Encargado</span>
+      </button>
+    </div>
+
+    <!-- Menú completo exclusivo para Encargado autenticado -->
+    <div id="admin-nav" class="hidden flex-wrap items-center gap-1.5 sm:gap-2">
+      <button onclick="switchView('scan')" id="btn-scan-view" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white transition">
+        1. Escáner / Etiqueta
+      </button>
+      <button onclick="switchView('mobile')" id="btn-mobile-view" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 transition">
+        2. Vista Celular (QR)
+      </button>
+      <button onclick="switchView('admin')" id="btn-admin-view" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 transition">
+        3. Encargado (114)
+      </button>
+      <button onclick="switchView('labels')" id="btn-labels-view" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-emerald-600 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition">
+        4. Imprimir Etiquetas (1×3")
+      </button>
+      <button onclick="exportCSV()" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">
+        CSV
+      </button>
+      <button onclick="exportXLSX()" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-blue-600 bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
+        Excel
+      </button>
+      <button onclick="logoutAdmin()" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
+        Salir
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 py-5">
+
+  <!-- ===================================================================== -->
+  <!-- VISTA 1: ESCANEO, BÚSQUEDA Y GENERACIÓN DE ETIQUETA QR                -->
+  <!-- ===================================================================== -->
+  <section id="view-scan" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <!-- Columna Izquierda: Cámara y Buscador -->
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="border-b border-slate-100 pb-3">
+        <h2 class="text-sm font-bold text-slate-900">Lectura y Búsqueda de Activos</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Escanea un código QR con la cámara o busca por NI, DE, NS o MA.</p>
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="startCamera()" id="btn-cam-on" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2.5 px-3 rounded-xl shadow-sm transition">
+          Abrir Cámara Escáner
+        </button>
+        <button onclick="stopCamera()" id="btn-cam-off" class="hidden flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold py-2.5 px-3 rounded-xl shadow-sm transition">
+          Cerrar Cámara
+        </button>
+      </div>
+
+      <div id="qr-reader" class="w-full rounded-xl overflow-hidden border border-slate-200 hidden"></div>
+      <div id="cam-msg" class="hidden text-xs p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800"></div>
+
+      <div>
+        <label for="search-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Buscar registro en base de datos:</label>
+        <input type="text" id="search-input" placeholder="Ej. 33-401001401, AIRE, LENOVO, NISSAN..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-xs focus:border-blue-600 focus:outline-none" oninput="searchRecords(this.value)">
+        <div id="search-dropdown" class="mt-2 max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white shadow-sm hidden"></div>
+      </div>
+
+      <!-- Configuración del Modo QR -->
+      <div class="pt-3 border-t border-slate-100 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-800">Contenido del Código QR:</span>
+          <div class="flex gap-1.5">
+            <button onclick="setQrMode('url')" id="btn-mode-url" class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-900 text-white transition">Enlace Web</button>
+            <button onclick="setQrMode('text')" id="btn-mode-text" class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">Offline Texto</button>
+          </div>
+        </div>
+        <div id="qr-url-config" class="space-y-1">
+          <label for="base-url-input" class="block text-[11px] text-slate-500">URL pública de la ficha:</label>
+          <input type="url" id="base-url-input" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-[11px] font-mono" oninput="updateBaseUrl(this.value)">
+          <a id="qr-preview-link" href="#" target="_blank" class="inline-block text-[11px] text-blue-600 hover:underline font-mono break-all mt-1"></a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Columna Derecha: Ficha y Vista Previa de Etiqueta QR -->
+    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600">Activo Seleccionado</span>
+          <h2 id="f-title" class="text-sm sm:text-base font-bold text-slate-900">—</h2>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchView('mobile')" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 transition">
+            Vista Celular
+          </button>
+          <button onclick="editCurrent()" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-900 hover:bg-slate-800 text-white transition">
+            Modificar
+          </button>
+          <button onclick="printSingleLabel()" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition">
+            Imprimir 1×3"
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+        <!-- Datos del Activo -->
+        <div class="md:col-span-7 grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">NI</span><span id="v-ni" class="font-mono font-bold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">ES</span><span id="v-es" class="font-bold text-slate-900">—</span></div>
+          <div class="col-span-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">DE</span><span id="v-de" class="font-semibold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">PR</span><span id="v-pr" class="font-mono font-semibold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">NF</span><span id="v-nf" class="font-semibold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">FE</span><span id="v-fe" class="font-semibold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">NS</span><span id="v-ns" class="font-mono font-semibold text-slate-900 break-all">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">MA</span><span id="v-ma" class="font-semibold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">MO</span><span id="v-mo" class="font-semibold text-slate-900">—</span></div>
+        </div>
+
+        <!-- Tarjeta Clásica QR -->
+        <div id="print-label" class="md:col-span-5 border-2 border-slate-900 rounded-2xl p-3.5 bg-white flex flex-col items-center text-center shadow-xs">
+          <div class="w-full flex justify-between items-center border-b border-slate-200 pb-1.5 mb-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-700">INVENTARIO</span>
+            <span id="lbl-es" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-slate-900 text-white">—</span>
+          </div>
+          <div id="qr-container" class="my-2 flex justify-center"></div>
+          <div id="lbl-ni" class="text-xs font-mono font-extrabold text-slate-900 mt-1">—</div>
+          <div id="lbl-de" class="text-[10px] font-bold uppercase text-slate-700 mt-0.5 line-clamp-2">—</div>
+        </div>
+      </div>
+
+      <!-- Evidencia Fotográfica en Vista 1 -->
+      <div id="scan-photos-box" class="hidden pt-3 border-t border-slate-100">
+        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Evidencia Fotográfica del Bien (máx. 4)</span>
+        <div id="scan-photos-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VISTA 2: FICHA EJECUTIVA MÓVIL (LO QUE VE EL CELULAR AL ESCANEAR)     -->
+  <!-- ===================================================================== -->
+  <section id="view-mobile" class="hidden max-w-md mx-auto">
+    <div class="bg-white border border-slate-200 rounded-3xl shadow-lg overflow-hidden">
+      <!-- Encabezado Gris Claro -->
+      <div class="bg-slate-200/80 border-b border-slate-300/80 text-slate-900 p-5 relative">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-[10px] font-bold uppercase tracking-widest text-slate-700 bg-white border border-slate-300 px-2.5 py-1 rounded-full shadow-2xs">
+            Ficha Técnica de Inventario
+          </span>
+          <span id="mob-es-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950">
+            ES: B
+          </span>
+        </div>
+        <div class="font-mono text-xs font-semibold text-slate-600" id="mob-ni">NI: 33-401001401</div>
+        <h2 class="text-lg font-extrabold tracking-tight text-slate-900 mt-0.5 leading-snug" id="mob-de">AIRE ACONDICIONADO</h2>
+      </div>
+
+      <!-- Detalle Estructurado en Tarjetas -->
+      <div class="p-5 space-y-4">
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <span class="block text-[10px] font-semibold uppercase text-slate-400">Marca (MA)</span>
+            <span id="mob-ma" class="font-bold text-slate-900 mt-0.5 block">—</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <span class="block text-[10px] font-semibold uppercase text-slate-400">Modelo (MO)</span>
+            <span id="mob-mo" class="font-bold text-slate-900 mt-0.5 block">—</span>
+          </div>
+          <div class="col-span-2 bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <span class="block text-[10px] font-semibold uppercase text-slate-400">Número de Serie (NS)</span>
+            <span id="mob-ns" class="font-mono font-bold text-slate-900 mt-0.5 block break-all">—</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <span class="block text-[10px] font-semibold uppercase text-slate-400">No. Factura (NF)</span>
+            <span id="mob-nf" class="font-semibold text-slate-900 mt-0.5 block">—</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <span class="block text-[10px] font-semibold uppercase text-slate-400">Fecha (FE)</span>
+            <span id="mob-fe" class="font-semibold text-slate-900 mt-0.5 block">—</span>
+          </div>
+        </div>
+
+        <!-- Evidencia Fotográfica Pública (hasta 4 fotos) -->
+        <div id="mob-photos-section" class="hidden border border-slate-200 rounded-2xl p-3.5 bg-slate-50/70 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Fotografías del Bien</span>
+            <span id="mob-photos-count" class="text-[10px] font-semibold text-slate-500">0 / 4</span>
+          </div>
+          <div id="mob-photos-grid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Código QR de Verificación en Vista Pública -->
+        <div class="border border-slate-200 rounded-2xl p-3.5 bg-white flex flex-col items-center">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Código QR del Activo</span>
+          <div id="mob-qr-container" class="flex items-center justify-center"></div>
+        </div>
+
+        <!-- Botón Público de Impresión -->
+        <div class="pt-1">
+          <button type="button" id="btn-print-quarter-sheet" onclick="printQuarterLetterSheet()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shadow-sm transition flex items-center justify-center gap-2">
+            <span>🖨️ Imprimir Ficha</span>
+          </button>
+        </div>
+
+        <!-- Botones de Acción Móvil (Solo visibles para el Encargado autenticado) -->
+        <div id="mob-admin-actions" class="hidden grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="editCurrent()" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition">
+            Modificar Registro
+          </button>
+          <button onclick="switchView('scan')" class="w-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition">
+            Escanear Otro
+          </button>
+        </div>
+
+        <!-- Pie de página institucional en vista celular -->
+        <div class="pt-3 border-t border-slate-100 text-center space-y-1">
+          <p class="text-[11px] font-bold uppercase tracking-wide text-slate-800">
+            MUNICIPIO DE SAN MIGUEL DE ALLENDE, GTO.
+          </p>
+          <p class="text-[11px] text-slate-500">
+            sistema elaborado por <strong class="font-extrabold tracking-wider text-slate-900">LUDUSTEAM</strong>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VISTA 3: PANEL DEL ENCARGADO DE INVENTARIOS (114 REGISTROS)           -->
+  <!-- ===================================================================== -->
+  <section id="view-admin" class="hidden space-y-4">
+    <!-- Barra de Sincronización con Google Sheets (Nube en Tiempo Real) -->
+    <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+        <span class="text-xs font-extrabold text-emerald-900 flex items-center gap-1.5">
+          <span>☁️ Google Sheets:</span>
+        </span>
+        <input type="url" id="gsheet-url-input" placeholder="Pega aquí la URL de tu Web App de Google Apps Script..." class="border border-emerald-300 bg-white rounded-xl px-3 py-1.5 text-xs flex-1 min-w-[220px] font-mono focus:border-emerald-600 focus:outline-none">
+        <button type="button" onclick="saveGSheetUrl()" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition">
+          Conectar
+        </button>
+        <button type="button" onclick="syncFromGoogleSheets(true)" class="px-3 py-1.5 rounded-xl border border-emerald-400 bg-white hover:bg-emerald-100 text-emerald-900 text-xs font-semibold transition">
+          ↻ Descargar Nube
+        </button>
+        <button type="button" onclick="pushToGoogleSheets(true)" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+          ☁️ Subir Todo a Nube
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="gsheet-status" class="text-[11px] font-semibold text-emerald-800 bg-white border border-emerald-200 px-2.5 py-1 rounded-lg">
+          Conectado a Google Sheets
+        </span>
+        <a id="gsheet-test-link" href="https://script.google.com/macros/s/AKfycbwh4WI0hFBp1JA47G_o50oUca1C1_k1Ty2uzGNwyesfiFrLK_36MfikYqCNMh-c51Fctg/exec" target="_blank" class="px-2.5 py-1 rounded-lg border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-semibold transition">
+          Probar URL ↗
+        </a>
+        <button type="button" onclick="openGSheetHelpModal()" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-[11px] font-semibold transition">
+          Ver Guía / Script
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 flex-1">
+        <input type="text" id="filter-text" placeholder="Filtrar por NI, DE, ES, PR, NF, FE, NS, MA, MO..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs w-full md:w-96 focus:border-blue-600 focus:outline-none" oninput="renderTable()">
+        <select id="filter-es" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:border-blue-600 focus:outline-none" onchange="renderTable()">
+          <option value="ALL">Estado (ES): Todos</option>
+          <option value="B">B (Bueno)</option>
+          <option value="N">N (Nuevo)</option>
+          <option value="M">M (Malo)</option>
+          <option value="XXX">XXX</option>
+        </select>
+        <span id="table-count" class="text-xs text-slate-500 font-medium px-2">114 registros</span>
+      </div>
+      <button onclick="openForm()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-sm transition">
+        + Registrar Nuevo Bien
+      </button>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-xs">
+          <thead class="bg-slate-900 text-white">
+            <tr>
+              <th class="px-3 py-2.5 text-left font-semibold">NI</th>
+              <th class="px-3 py-2.5 text-left font-semibold">DE</th>
+              <th class="px-3 py-2.5 text-center font-semibold">ES</th>
+              <th class="px-3 py-2.5 text-right font-semibold">PR</th>
+              <th class="px-3 py-2.5 text-left font-semibold">NF</th>
+              <th class="px-3 py-2.5 text-center font-semibold">FE</th>
+              <th class="px-3 py-2.5 text-left font-semibold">NS</th>
+              <th class="px-3 py-2.5 text-left font-semibold">MA</th>
+              <th class="px-3 py-2.5 text-left font-semibold">MO</th>
+              <th class="px-3 py-2.5 text-center font-semibold">Fotos</th>
+              <th class="px-3 py-2.5 text-center font-semibold">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VISTA 4: CENTRO DE IMPRESIÓN DE ETIQUETAS 1×3 PULGADAS (LOTE / TODAS) -->
+  <!-- ===================================================================== -->
+  <section id="view-labels" class="hidden space-y-4">
+    <!-- Barra de Control y Selección -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">Centro de Impresión de Etiquetas (1 × 3 pulgadas)</h2>
+          <p class="text-xs text-slate-500">Selecciona una, varias o todas las etiquetas para imprimirlas con la impresora ZEBRA ZD421</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+            <div id="shield-thumb-preview" class="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0"></div>
+            <label class="cursor-pointer px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition">
+              Subir y Guardar Escudo
+              <input type="file" accept="image/*" class="hidden" onchange="loadCustomShield(event)">
+            </label>
+            <button type="button" id="btn-reset-shield" onclick="resetCustomShield()" class="hidden px-2 py-1 text-[11px] font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 transition" title="Quitar escudo guardado">
+              Quitar
+            </button>
+          </div>
+          <button onclick="printBatchLabels('selected')" id="btn-print-selected" class="px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+            Imprimir Seleccionadas (0)
+          </button>
+          <button onclick="printBatchLabels('all')" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition">
+            Imprimir Todas (114)
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+          <select id="label-filter-field" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white font-semibold text-slate-700 focus:border-blue-600 focus:outline-none" onchange="renderLabelSelector()">
+            <option value="ALL">Buscar en: Todo</option>
+            <option value="NI">Solo por NI</option>
+            <option value="DE">Solo por DE</option>
+          </select>
+          <input type="text" id="label-filter-text" placeholder="Escribe NI o Descripción..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs w-full sm:w-64 focus:border-blue-600 focus:outline-none" oninput="renderLabelSelector()">
+          <select id="label-sort-by" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white font-semibold text-slate-700 focus:border-blue-600 focus:outline-none" onchange="renderLabelSelector(); renderBatchPreview();">
+            <option value="DEFAULT">Orden: Original</option>
+            <option value="NI_ASC">Ordenar NI (A → Z / 0 → 9)</option>
+            <option value="NI_DESC">Ordenar NI (Z → A / 9 → 0)</option>
+            <option value="DE_ASC">Ordenar DE (A → Z)</option>
+            <option value="DE_DESC">Ordenar DE (Z → A)</option>
+          </select>
+          <button onclick="selectAllFiltered(true)" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 transition">
+            Seleccionar Filtradas
+          </button>
+          <button onclick="selectAllFiltered(false)" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 transition">
+            Limpiar Selección
+          </button>
+        </div>
+        <span id="selected-counter" class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl">
+          0 seleccionadas
+        </span>
+      </div>
+    </div>
+
+    <!-- Grid Interactivo de Selección y Vista Previa -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Lista con Checkboxes -->
+      <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="max-h-[520px] overflow-y-auto divide-y divide-slate-100" id="label-selector-list"></div>
+      </div>
+
+      <!-- Vista Previa en Tiempo Real de las Etiquetas Elegidas -->
+      <div class="lg:col-span-6 bg-slate-100 border border-slate-200 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-800">Vista previa de cola de impresión (1" × 3")</span>
+          <span id="preview-queue-info" class="text-[11px] text-slate-500">Mostrando selección</span>
+        </div>
+        <div id="batch-preview-container" class="max-h-[480px] overflow-y-auto space-y-3 flex flex-col items-center py-2"></div>
+      </div>
+    </div>
+
+    <!-- Contenedor oculto dedicado a la impresión en lote -->
+    <div id="batch-print-area" class="hidden"></div>
+  </section>
+
+</main>
+
+<!-- MODAL ALTA / EDICIÓN DE REGISTRO -->
+<div id="form-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4 overflow-y-auto">
+  <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl border border-slate-200 my-auto max-h-[92vh] overflow-y-auto">
+    <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+      <h3 id="modal-heading" class="text-sm font-bold text-slate-900">Modificar Registro</h3>
+      <button onclick="closeForm()" class="w-7 h-7 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 font-bold">✕</button>
+    </div>
+    <form onsubmit="saveForm(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+      <input type="hidden" id="m-id">
+      <div><label class="block font-semibold text-slate-700 mb-1">NI (No. Inventario)</label><input type="text" id="m-ni" required class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono"></div>
+      <div><label class="block font-semibold text-slate-700 mb-1">ES (Estado)</label><input type="text" id="m-es" required class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
+      <div class="md:col-span-2"><label class="block font-semibold text-slate-700 mb-1">DE (Descripción)</label><input type="text" id="m-de" required class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
+      <div><label class="block font-semibold text-slate-700 mb-1">PR (Precio / Valor)</label><input type="text" id="m-pr" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
+      <div><label class="block font-semibold text-slate-700 mb-1">NF (No. Factura)</label><input type="text" id="m-nf" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
+      <div><label class="block font-semibold text-slate-700 mb-1">FE (Fecha)</label><input type="text" id="m-fe" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
+      <div><label class="block font-semibold text-slate-700 mb-1">NS (No. Serie)</label><input type="text" id="m-ns" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono"></div>
+      <div><label class="block font-semibold text-slate-700 mb-1">MA (Marca)</label><input type="text" id="m-ma" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
+      <div><label class="block font-semibold text-slate-700 mb-1">MO (Modelo)</label><input type="text" id="m-mo" class="w-full border border-slate-300 rounded-xl px-3 py-2"></div>
+
+      <!-- Sección de Carga de Fotografías (Máximo 4 por bien) -->
+      <div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5 mt-1">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="font-bold text-slate-900 block">Fotografías del Bien (Máximo 4 imágenes)</span>
+            <span id="m-photos-hint" class="text-[11px] text-slate-500">Toma fotos directo con la cámara o súbelas desde tu galería.</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="m-btn-clear-photos" onclick="clearAllFormPhotos()" class="hidden px-2.5 py-1.5 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold transition">
+              🗑️ Borrar todas
+            </button>
+            <button type="button" id="m-btn-live-camera" onclick="openLivePhotoCamera()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs transition inline-flex items-center gap-1.5">
+              <span>🎥 Cámara Web / Vivo</span>
+            </button>
+            <label id="m-photo-upload-label" class="cursor-pointer px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs transition inline-flex items-center gap-1.5">
+              <span>🖼️ Galería (<span id="m-photo-count">0</span>/4)</span>
+              <input type="file" id="m-photo-input" accept="image/*" multiple class="hidden" onchange="handleFormPhotosUpload(event)">
+            </label>
+          </div>
+        </div>
+
+        <!-- Visor de Cámara en Vivo Integrada -->
+        <div id="live-photo-cam-box" class="hidden bg-slate-900 rounded-2xl p-3 space-y-2.5 text-white">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-emerald-400">● Cámara activa — Encuadra el bien</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="switchLivePhotoFacing()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-semibold">🔄 Voltear</button>
+              <button type="button" onclick="closeLivePhotoCamera()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold">✕ Cerrar</button>
+            </div>
+          </div>
+          <div class="relative rounded-xl overflow-hidden bg-black aspect-video max-h-64 flex items-center justify-center">
+            <video id="live-photo-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+          </div>
+          <div id="live-cam-error" class="hidden text-[11px] text-amber-300 bg-amber-950/70 border border-amber-700 rounded-lg p-2"></div>
+          <button type="button" onclick="captureLivePhotoFrame()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow transition">
+            📸 Capturar Foto Ahora
+          </button>
+        </div>
+
+        <input type="file" id="m-photo-replace-input" accept="image/*" class="hidden" onchange="handleReplaceSinglePhoto(event)">
+        <div id="m-photos-preview" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      </div>
+
+      <div class="md:col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-100 mt-1">
+        <button type="button" onclick="closeForm()" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50">Cancelar</button>
+        <button type="submit" id="btn-save-form" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 shadow-sm">Guardar Cambios en Nube</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL VISOR DE IMAGEN EN PANTALLA COMPLETA -->
+<div id="photo-lightbox" onclick="closePhotoLightbox()" class="fixed inset-0 bg-slate-950/85 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+  <div class="relative max-w-3xl w-full flex flex-col items-center" onclick="event.stopPropagation()">
+    <button type="button" onclick="closePhotoLightbox()" class="self-end mb-2 px-3 py-1.5 rounded-xl bg-white text-slate-900 text-xs font-bold shadow">✕ Cerrar</button>
+    <img id="lightbox-img" src="" alt="Vista ampliada" class="max-h-[80vh] w-auto rounded-2xl border-2 border-white/20 shadow-2xl object-contain bg-slate-900">
+  </div>
+</div>
+
+<!-- MODAL CONTRASEÑA ENCARGADO DE INVENTARIOS -->
+<div id="auth-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+  <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+    <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+      <h3 class="text-sm font-bold text-slate-900">Acceso Encargado de Inventarios</h3>
+      <button onclick="closeAuthModal()" class="w-7 h-7 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 font-bold">✕</button>
+    </div>
+    <form onsubmit="verifyAdminPassword(event)" class="space-y-3 text-xs">
+      <div>
+        <label for="admin-pass-input" class="block font-semibold text-slate-700 mb-1">Ingresa la contraseña de administrador:</label>
+        <input type="password" id="admin-pass-input" required placeholder="•••••" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono tracking-widest focus:border-blue-600 focus:outline-none">
+      </div>
+      <div id="auth-error" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5 font-medium">
+        Contraseña incorrecta. Intenta de nuevo.
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeAuthModal()" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold hover:bg-slate-800 shadow-sm">Entrar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL GUÍA CONEXIÓN GOOGLE SHEETS -->
+<div id="gsheet-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+  <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl border border-slate-200 space-y-3 text-xs">
+    <div class="flex justify-between items-center border-b border-slate-100 pb-2.5">
+      <h3 class="text-sm font-bold text-slate-900">Conectar Inventario SMA con Google Sheets (Gratis)</h3>
+      <button onclick="closeGSheetHelpModal()" class="w-7 h-7 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 font-bold">✕</button>
+    </div>
+    <ol class="list-decimal pl-5 space-y-1.5 text-slate-700">
+      <li>Abre <a href="https://sheets.new" target="_blank" class="text-blue-600 underline font-semibold">sheets.new</a> para crear una hoja nueva y nómbrala <strong>Inventario SMA</strong>.</li>
+      <li>En el menú superior haz clic en <strong>Extensiones → Apps Script</strong>.</li>
+      <li>Borra todo el código que aparece y pega el siguiente código completo:</li>
+    </ol>
+    <div class="relative">
+      <textarea id="apps-script-code" readonly rows="12" class="w-full font-mono text-[11px] bg-slate-900 text-emerald-300 p-3 rounded-xl border border-slate-700">function doGet() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  const rows = sheet.getDataRange().getValues();
+  if (rows.length <= 1) return ContentService.createTextOutput(JSON.stringify([])).setMimeType(ContentService.MimeType.JSON);
+  const headers = rows[0];
+  const data = rows.slice(1).map(r => {
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = r[i]);
+    return obj;
+  });
+  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function getOrCreatePhotoFolder() {
+  const name = 'INV SMA';
+  const folders = DriveApp.getFoldersByName(name);
+  const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(name);
+  folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return folder;
+}
+
+function saveBase64ToDrive(dataUrl, fileName) {
+  if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) return dataUrl || '';
+  const folder = getOrCreatePhotoFolder();
+  const parts = dataUrl.split(',');
+  const mime = parts[0].match(/:(.*?);/)[1] || 'image/jpeg';
+  const bytes = Utilities.base64Decode(parts[1]);
+  const blob = Utilities.newBlob(bytes, mime, fileName);
+  const file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1000';
+}
+
+function doPost(e) {
+  const payload = JSON.parse(e.postData.contents);
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  if (payload.action === 'uploadPhoto') {
+    const url = saveBase64ToDrive(payload.dataUrl, payload.fileName || 'BIEN.jpg');
+    const rows = sheet.getDataRange().getValues();
+    const slotCol = 10 + (Number(payload.slot) || 1); // F1=col 11, F2=col 12, F3=col 13, F4=col 14
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]) === String(payload.recordId)) {
+        sheet.getRange(i + 1, slotCol).setValue(url);
+        break;
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, url: url })).setMimeType(ContentService.MimeType.JSON);
+  }
+  const records = payload.records || [];
+  if (!Array.isArray(records) || records.length === 0) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Sin registros' })).setMimeType(ContentService.MimeType.JSON);
+  }
+  const headers = ['id', 'NI', 'DE', 'ES', 'PR', 'NF', 'FE', 'NS', 'MA', 'MO', 'F1', 'F2', 'F3', 'F4'];
+  const existingRows = sheet.getDataRange().getValues();
+  const existingPhotoMap = {};
+  for (let i = 1; i < existingRows.length; i++) {
+    existingPhotoMap[String(existingRows[i][0])] = [existingRows[i][10] || '', existingRows[i][11] || '', existingRows[i][12] || '', existingRows[i][13] || ''];
+  }
+  const matrix = records.map(r => {
+    const prev = existingPhotoMap[String(r.id)] || ['', '', '', ''];
+    const resolveField = (val, prevVal, suffix) => {
+      if (val === '__KEEP__') return prevVal;
+      if (val && typeof val === 'string' && val.startsWith('data:image')) return saveBase64ToDrive(val, (r.NI || 'BIEN') + suffix);
+      return val ?? '';
+    };
+    const f1 = resolveField(r.F1, prev[0], '_1.jpg');
+    const f2 = resolveField(r.F2, prev[1], '_2.jpg');
+    const f3 = resolveField(r.F3, prev[2], '_3.jpg');
+    const f4 = resolveField(r.F4, prev[3], '_4.jpg');
+    return [r.id ?? '', r.NI ?? '', r.DE ?? '', r.ES ?? '', r.PR ?? '', r.NF ?? '', r.FE ?? '', r.NS ?? '', r.MA ?? '', r.MO ?? '', f1, f2, f3, f4];
+  });
+  sheet.clearContents();
+  sheet.appendRow(headers);
+  sheet.getRange(2, 1, matrix.length, headers.length).setValues(matrix);
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, count: records.length })).setMimeType(ContentService.MimeType.JSON);
+}</textarea>
+      <button type="button" onclick="copyAppsScriptCode()" class="mt-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">
+        Copiar Código Apps Script
+      </button>
+    </div>
+    <ol start="4" class="list-decimal pl-5 space-y-1 text-slate-700">
+      <li>Haz clic en <strong>Implementar → Nueva implementación</strong> → Tipo: <strong>Aplicación web</strong>.</li>
+      <li>En <em>Quién tiene acceso</em> selecciona <strong>Cualquier usuario (Anyone)</strong> y haz clic en <strong>Implementar</strong>.</li>
+      <li>Copia la <strong>URL de la aplicación web</strong>, pégala en el cuadro verde de arriba y haz clic en <strong>Conectar</strong> (luego presiona <strong>☁️ Subir Todo a Nube</strong> para enviar los 114 datos a tu hoja).</li>
+    </ol>
+  </div>
+</div>
+
+<!-- MODAL BLOQUEANTE DE PROGRESO Y ANUNCIO "YA PUEDES SEGUIR" -->
+<div id="upload-status-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center z-[60] p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 text-center space-y-4">
+    <div id="upload-modal-icon" class="mx-auto w-14 h-14 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center">
+      <div class="w-7 h-7 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+    </div>
+    <div class="space-y-1.5">
+      <h3 id="upload-modal-title" class="text-base font-extrabold text-slate-900">Guardando en la nube...</h3>
+      <p id="upload-modal-msg" class="text-xs text-slate-600 leading-relaxed">Por favor espera, no cierres esta ventana ni registres más fotos hasta recibir el aviso.</p>
+    </div>
+    <div id="upload-modal-progress-box" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-[11px] font-semibold text-slate-700">
+      Conectando con Google Sheets y Drive...
+    </div>
+    <button type="button" id="upload-modal-btn" onclick="closeUploadBlockingModal()" class="hidden w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
+      ✓ Entendido — Ya puedo seguir
+    </button>
+  </div>
+</div>
+
+<script>
+// BASE DE DATOS EXACTA DE DEMO_IA (114 REGISTROS, 9 COLUMNAS)
+const BASE_DATA = [{"id": 1, "NI": "33-401001401", "DE": "AIRE ACONDICIONADO", "ES": "B", "PR": "10805.4", "NF": "4C2D", "FE": "45182", "NS": "CLC121H44072303602", "MA": "MIRAGE", "MO": "CLC121H"}, {"id": 2, "NI": "33-191000072", "DE": "ENGARGOLADORA", "ES": "B", "PR": "3536.84", "NF": "725", "FE": "40858", "NS": "00300010285", "MA": "GBC", "MO": "GBASIC"}, {"id": 3, "NI": "33-111000312", "DE": "LIBRERO", "ES": "B", "PR": "6380", "NF": "L4265", "FE": "41425", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "LINEA SELECTA"}, {"id": 4, "NI": "33-111001397", "DE": "LIBRERO DE PISO ABIERTO", "ES": "B", "PR": "8221.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 5, "NI": "33-111001401", "DE": "LIBRERO DE PISO ABIERTO", "ES": "B", "PR": "8221.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 6, "NI": "33-111001406", "DE": "LIBRERO DE PISO CON PUERTAS", "ES": "N", "PR": "10048.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 7, "NI": "33-111001405", "DE": "LIBRERO DE PISO CON PUERTAS", "ES": "N", "PR": "10048.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 8, "NI": "33-111001403", "DE": "LIBRERO DE PISO CON PUERTAS", "ES": "B", "PR": "10048.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 9, "NI": "33-111001400", "DE": "LIBRERO DE PISO ABIERTO", "ES": "B", "PR": "8221.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 10, "NI": "33-111001407", "DE": "MESA", "ES": "N", "PR": "8700", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 11, "NI": "33-XXX", "DE": "ARCHIVERO METALICO NEGRO", "ES": "XXX", "PR": "XXX", "NF": "XXX", "FE": "XXX", "NS": "XXX", "MA": "XXX", "MO": "XXX"}, {"id": 12, "NI": "33-XXX", "DE": "MONITOR", "ES": "XXX", "PR": "XXX", "NF": "XXX", "FE": "XXX", "NS": "XXX", "MA": "XXX", "MO": "XXX"}, {"id": 13, "NI": "33-XXX", "DE": "ENGARGOLADORA", "ES": "XXX", "PR": "XXX", "NF": "XXX", "FE": "XXX", "NS": "XXX", "MA": "XXX", "MO": "XXX"}, {"id": 14, "NI": "33-XXX", "DE": "GUILLOTINA", "ES": "XXX", "PR": "XXX", "NF": "XXX", "FE": "XXX", "NS": "XXX", "MA": "XXX", "MO": "XXX"}, {"id": 15, "NI": "33-111001404", "DE": "LIBRERO DE PISO CON PUERTAS", "ES": "B", "PR": "10048.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 16, "NI": "33-101003808", "DE": "MODULO DE RECEPCION", "ES": "B", "PR": "9978.37", "NF": "988E5", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 17, "NI": "33-12461", "DE": "TELEFONO", "ES": "B", "PR": "4548.74", "NF": "1968", "FE": "40285", "NS": "9LBCE002890", "MA": "PANASONIC", "MO": "KX-NT321X"}, {"id": 18, "NI": "33-401001400", "DE": "AIRE ACONDICIONADO", "ES": "B", "PR": "10805.4", "NF": "4C2D", "FE": "45182", "NS": "CLC121H44072302983", "MA": "MIRAGE", "MO": "CLC121H"}, {"id": 19, "NI": "33-101004413", "DE": "TRITURADORA DE PAPEL", "ES": "N", "PR": "13128.88", "NF": "1505", "FE": "46324", "NS": "C283-ABU2604VA00404", "MA": "BONSAII", "MO": "C283-A"}, {"id": 20, "NI": "33-14241", "DE": "LIBRERO", "ES": "XXX", "PR": "XXX", "NF": "XXX", "FE": "XXX", "NS": "XXX", "MA": "XXX", "MO": "XXX"}, {"id": 21, "NI": "33-111000225", "DE": "LIBRERO", "ES": "B", "PR": "10142.9936", "NF": "Q1459", "FE": "41260", "NS": "SIN SERIE", "MA": "ASTURIAS", "MO": "SIN MODELO"}, {"id": 22, "NI": "33-111000224", "DE": "ESCRITORIO", "ES": "XXX", "PR": "XXX", "NF": "XXX", "FE": "XXX", "NS": "XXX", "MA": "XXX", "MO": "XXX"}, {"id": 23, "NI": "33-101003960", "DE": "IPAD", "ES": "B", "PR": "9222", "NF": "FC32", "FE": "45418", "NS": "J714VYJ72D", "MA": "APPLE", "MO": "SIN MODELO"}, {"id": 24, "NI": "33-101004412", "DE": "TRITURADORA DE PAPEL", "ES": "N", "PR": "13128.88", "NF": "1505", "FE": "46324", "NS": "C283-ABU20604VA00246", "MA": "BONSAII", "MO": "C283-A"}, {"id": 25, "NI": "33-101003810", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "15300.17", "NF": "6A2A", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 26, "NI": "33-101003895", "DE": "IMPRESORA", "ES": "B", "PR": "7890", "NF": "3691", "FE": "45352", "NS": "VNB3K69621", "MA": "HP", "MO": "MFP M182NW"}, {"id": 27, "NI": "33-101003965", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2H9QT3", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 28, "NI": "33-111001402", "DE": "LIBRERO DE PISO CON PUERTAS", "ES": "B", "PR": "10048.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 29, "NI": "33-101003964", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HM6H5", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 30, "NI": "33-151000806", "DE": "LAPTOP", "ES": "M", "PR": "XXX", "NF": "XXX", "FE": "XXX", "NS": "XXX", "MA": "XXX", "MO": "XXX"}, {"id": 31, "NI": "33-151000854", "DE": "COMPUTADORA", "ES": "B", "PR": "15520.48", "NF": "B-1078956", "FE": "42516", "NS": "CPU:GPDL382", "MA": "DELL", "MO": "CPU:3647"}, {"id": 32, "NI": "33-151001155", "DE": "MONITOR", "ES": "B", "PR": "3500", "NF": "9312", "FE": "42982", "NS": "CNK7120TJF", "MA": "HP", "MO": "V244H"}, {"id": 33, "NI": "33-101003823", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "3085", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 34, "NI": "33-101003812", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "F9F6", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 35, "NI": "33-401001403", "DE": "AIRE ACONDICIONADO", "ES": "B", "PR": "15190.2", "NF": "4C2D", "FE": "45182", "NS": "CLF181H44042303598", "MA": "MIRAGE", "MO": "CLF181H"}, {"id": 36, "NI": "33-101003811", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "2726", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 37, "NI": "33-151001616", "DE": "COMPUTADORA", "ES": "B", "PR": "12454.92", "NF": "79435", "FE": "43641", "NS": "8CG851BCB5", "MA": "HP", "MO": "TPC-W049-SF"}, {"id": 38, "NI": "33-101003820", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "6AFC", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 39, "NI": "33-151001620", "DE": "COMPUTADORA", "ES": "B", "PR": "12454.92", "NF": "79435", "FE": "43641", "NS": "8CG851BCC1", "MA": "HP", "MO": "TPC-W049-SF"}, {"id": 40, "NI": "33-111000613", "DE": "CABALLERIZA", "ES": "B", "PR": "4666.66", "NF": "6833", "FE": "38868", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 41, "NI": "33-09691", "DE": "FRIGOBAR", "ES": "B", "PR": "2580", "NF": "14765", "FE": "39209", "NS": "70100911", "MA": "SANYO", "MO": "SR-3770S"}, {"id": 42, "NI": "33-101004411", "DE": "TRITURADORA DE PAPEL", "ES": "N", "PR": "13128.88", "NF": "1505", "FE": "46324", "NS": "C283-ABU2604VA00242", "MA": "BONSAII", "MO": "C283-A"}, {"id": 43, "NI": "33-101003821", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "4CD3", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 44, "NI": "33-151001632", "DE": "COMPUTADORA", "ES": "B", "PR": "16535.01", "NF": "1939", "FE": "43720", "NS": "8CG924165W", "MA": "HP", "MO": "TPC-W049-SF"}, {"id": 45, "NI": "33-151001594", "DE": "COMPUTADORA", "ES": "B", "PR": "12454.92", "NF": "79606", "FE": "43643", "NS": "8CG851BH70", "MA": "HP", "MO": "TPC-W049-SF"}, {"id": 46, "NI": "33-101003817", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "E28C", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 47, "NI": "33-101003971", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HMC8E", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 48, "NI": "33-101003822", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "0FE2", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 49, "NI": "33-101003813", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "3DD9", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 50, "NI": "33-101004232", "DE": "LAPTOP", "ES": "B", "PR": "21799.99", "NF": "7AB6", "FE": "45932", "NS": "789JS64", "MA": "DELL", "MO": "N8JT0"}, {"id": 51, "NI": "33-101003814", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "E988", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 52, "NI": "33-101003826", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "5D1A", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 53, "NI": "33-151001161", "DE": "COMPUTADORA", "ES": "B", "PR": "10750.01", "NF": "9311", "FE": "42982", "NS": "4CE7191N8H", "MA": "HP", "MO": "280 G2"}, {"id": 54, "NI": "33-151001165", "DE": "MONITOR", "ES": "B", "PR": "3500.01", "NF": "9311", "FE": "42982", "NS": "CNK7120THZ", "MA": "HP", "MO": "V244H"}, {"id": 55, "NI": "33-401001402", "DE": "AIRE ACONDICIONADO", "ES": "B", "PR": "15190.2", "NF": "4C2D", "FE": "45182", "NS": "CLF181H44042303527", "MA": "MIRAGE", "MO": "CLF181H"}, {"id": 56, "NI": "33-101003818", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "B912", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 57, "NI": "33-151000556", "DE": "MULTIFUNCIONAL", "ES": "B", "PR": "5499", "NF": "POSE5427386", "FE": "41488", "NS": "CND8F4J04W", "MA": "HEWLETT PACKARD", "MO": "CF145ABGJ"}, {"id": 58, "NI": "33-151000848", "DE": "COMPUTADORA", "ES": "B", "PR": "15520.48", "NF": "B-1078956", "FE": "42516", "NS": "GCZK382", "MA": "DELL", "MO": "CPU:3647"}, {"id": 59, "NI": "33-111001399", "DE": "LIBRERO DE PISO ABIERTO", "ES": "B", "PR": "8221.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 60, "NI": "33-101003958", "DE": "IMPRESORA", "ES": "B", "PR": "9918", "NF": "FC32", "FE": "45418", "NS": "WKHK011446", "MA": "EPSON", "MO": "EPSON WF-100"}, {"id": 61, "NI": "33-101003957", "DE": "IMPRESORA", "ES": "B", "PR": "9918", "NF": "FC32", "FE": "45418", "NS": "WKHK011472", "MA": "EPSON", "MO": "EPSON WF-100"}, {"id": 62, "NI": "33-101003959", "DE": "IMPRESORA", "ES": "B", "PR": "9918", "NF": "FC32", "FE": "45418", "NS": "WKHK011536", "MA": "EPSON", "MO": "EPSON WF-100"}, {"id": 63, "NI": "33-101003816", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "1CD8", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 64, "NI": "33-101003815", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "4F7F", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 65, "NI": "33-101003825", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "10FB", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 66, "NI": "33-101003824", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "4DD2", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 67, "NI": "33-101003967", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2H9NH4", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 68, "NI": "33-101003963", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HN094", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 69, "NI": "33-101003973", "DE": "COMPUTADORA", "ES": "M", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HM6L5", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 70, "NI": "33-301001190", "DE": "PROYECTOR", "ES": "N", "PR": "14942.06", "NF": "5541", "FE": "46268", "NS": "5TW439FL501708N", "MA": "SAMSUNG", "MO": "SP-LFF3CLAX"}, {"id": 71, "NI": "33-191000018", "DE": "VENTILADOR", "ES": "B", "PR": "1581.9268", "NF": "498", "FE": "40686", "NS": "SIN SERIE", "MA": "LASKO", "MO": "4820M"}, {"id": 72, "NI": "33-201000624", "DE": "AUTOMOVIL", "ES": "N", "PR": "388971FGGH", "NF": "FAU30384", "FE": "45342", "NS": "3N1CN8AE9RL868976", "MA": "NISSAN", "MO": "2024"}, {"id": 73, "NI": "33-411000124", "DE": "CAMIONETA", "ES": "B", "PR": "143808", "NF": "5949 V", "FE": "39685", "NS": "3N6DD25T19K017767", "MA": "NISSAN", "MO": "2009"}, {"id": 74, "NI": "33-101004234", "DE": "LAPTOP", "ES": "N", "PR": "21799.99", "NF": "7AB6", "FE": "45932", "NS": "JN3JS64", "MA": "DELL", "MO": "N8JT0"}, {"id": 75, "NI": "33-101003966", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2H9HX9", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 76, "NI": "33-101003970", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2H9HYV", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 77, "NI": "33-101003975", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HM6HS", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 78, "NI": "33-101003916", "DE": "MESA", "ES": "B", "PR": "XXX", "NF": "FE51", "FE": "45352", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 79, "NI": "33-101003914", "DE": "ESCRITORIO", "ES": "B", "PR": "13304.5", "NF": "FE51", "FE": "45352", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 80, "NI": "33-101003917", "DE": "LIBRERO", "ES": "B", "PR": "13135.38", "NF": "FE51", "FE": "45352", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 81, "NI": "33-07400", "DE": "IMPRESORA", "ES": "B", "PR": "6867.8", "NF": "11953", "FE": "38342", "NS": "CNBC4B00RX", "MA": "HEWLETT PACKARD", "MO": "BOISB-0402-00"}, {"id": 82, "NI": "33-101003918", "DE": "LIBRERO", "ES": "B", "PR": "13135.38", "NF": "FE51", "FE": "45352", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 83, "NI": "33-101003919", "DE": "LIBRERO", "ES": "B", "PR": "13135.38", "NF": "FE51", "FE": "45352", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 84, "NI": "33-101003915", "DE": "LIBRERO", "ES": "B", "PR": "13135.38", "NF": "FE51", "FE": "45352", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 85, "NI": "33-151001621", "DE": "COMPUTADORA", "ES": "B", "PR": "12454.92", "NF": "79435", "FE": "43641", "NS": "8CG851BCCM", "MA": "HP", "MO": "TPC-W049-SF"}, {"id": 86, "NI": "33-09622", "DE": "ARCHIVERO", "ES": "B", "PR": "3645.5", "NF": "4118", "FE": "39205", "NS": "SIN SERIE", "MA": "LA PIEDAD", "MO": "SIN MODELO"}, {"id": 87, "NI": "33-11759", "DE": "ESTANTE", "ES": "B", "PR": "2938.25", "NF": "5420", "FE": "39804", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 88, "NI": "33-09621", "DE": "ARCHIVERO", "ES": "B", "PR": "3645.5", "NF": "4118", "FE": "39205", "NS": "SIN SERIE", "MA": "LA PIEDAD", "MO": "SIN MODELO"}, {"id": 89, "NI": "33-00320", "DE": "ARCHIVERO", "ES": "B", "PR": "2415", "NF": "1703", "FE": "35951", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 90, "NI": "33-02870", "DE": "ARCHIVERO", "ES": "M", "PR": "2290", "NF": "30387", "FE": "36642", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 91, "NI": "33-12460", "DE": "TELEFONO", "ES": "B", "PR": "4548.74", "NF": "1968", "FE": "40285", "NS": "9LBCE002912", "MA": "PANASONIC", "MO": "KX-NT321X"}, {"id": 92, "NI": "33-04981", "DE": "ARCHIVERO", "ES": "B", "PR": "2380.5", "NF": "3501", "FE": "37441", "NS": "SIN SERIE", "MA": "OR-ULTRA", "MO": "SIN MODELO"}, {"id": 93, "NI": "33-101003962", "DE": "IPAD", "ES": "B", "PR": "9222", "NF": "FC32", "FE": "45418", "NS": "L9266VM73H", "MA": "APPLE", "MO": "SIN MODELO"}, {"id": 94, "NI": "33-11047", "DE": "CAMARA DIGITAL", "ES": "B", "PR": "3144", "NF": "1512", "FE": "39705", "NS": "8427262", "MA": "SONY", "MO": "DSC-W120"}, {"id": 95, "NI": "33-101003907", "DE": "TELEFONO", "ES": "B", "PR": "35100", "NF": "6178", "FE": "45359", "NS": "HLHQ9KWYT7", "MA": "APPLE", "MO": "IPHONE 15"}, {"id": 96, "NI": "33-151001823", "DE": "LAPTOP", "ES": "B", "PR": "16820", "NF": "A31613", "FE": "44351", "NS": "5HY0MB3", "MA": "DELL", "MO": "P132G"}, {"id": 97, "NI": "33-101003819", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "BB7D", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 98, "NI": "33-101003809", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "15300.17", "NF": "25B5", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 99, "NI": "33-04044", "DE": "ARCHIVERO", "ES": "B", "PR": "1800", "NF": "3251", "FE": "37148", "NS": "SIN SERIE", "MA": "MASTER", "MO": "SIN MODELO"}, {"id": 100, "NI": "33-07262", "DE": "ARCHIVERO", "ES": "B", "PR": "3450", "NF": "4592", "FE": "38567", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 101, "NI": "33-111000224", "DE": "ESCRITORIO", "ES": "B", "PR": "20950.992", "NF": "Q1459", "FE": "41260", "NS": "SIN SERIE", "MA": "ASTURIAS", "MO": "SIN MODELO"}, {"id": 102, "NI": "33-111000226", "DE": "LIBRERO", "ES": "B", "PR": "6986.0188", "NF": "Q1459", "FE": "41260", "NS": "SIN SERIE", "MA": "ASTURIAS", "MO": "SIN MODELO"}, {"id": 103, "NI": "33-111001398", "DE": "LIBRERO DE PISO ABIERTO", "ES": "B", "PR": "8221.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 104, "NI": "33-101003968", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HAA7E", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 105, "NI": "33-101003974", "DE": "COMPUTADORA", "ES": "N", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HM6KP", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 106, "NI": "33-151001619", "DE": "COMPUTADORA", "ES": "B", "PR": "12454.92", "NF": "79435", "FE": "43641", "NS": "8CG851BCC6", "MA": "HP", "MO": "TPC-W049-SF"}, {"id": 107, "NI": "33-101003976", "DE": "COMPUTADORA", "ES": "N", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HN09H", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 108, "NI": "33-101003972", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HMEHE", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 109, "NI": "33-101003961", "DE": "IPAD", "ES": "B", "PR": "9222", "NF": "FC32", "FE": "45418", "NS": "GC2P9RC9H0", "MA": "APPLE", "MO": "SIN MODELO"}, {"id": 110, "NI": "33-101004233", "DE": "LAPTOP", "ES": "N", "PR": "21799.99", "NF": "7AB6", "FE": "45932", "NS": "BNMJS64", "MA": "DELL", "MO": "N8JT0"}, {"id": 111, "NI": "33-151000806", "DE": "LAPTOP", "ES": "B", "PR": "8012.24", "NF": "1078325", "FE": "42516", "NS": "5CG54335JX", "MA": "HEWLETT PACKARD", "MO": "240 G4"}, {"id": 112, "NI": "33-201000626", "DE": "AUTOMOVIL", "ES": "N", "PR": "268191", "NF": "FAU30386", "FE": "45342", "NS": "3N1CK3CE2RL203300", "MA": "NISSAN", "MO": "2024"}, {"id": 113, "NI": "33-201000662", "DE": "CAMIONETA", "ES": "N", "PR": "441504", "NF": "731C", "FE": "46172", "NS": "9BD2B1HATTB1F5194", "MA": "RAM", "MO": "RAM 700 2026"}, {"id": 114, "NI": "33-201000663", "DE": "CAMIONETA", "ES": "N", "PR": "441504", "NF": "1DDF", "FE": "46172", "NS": "9BD281HA4TYBJ6040", "MA": "RAM", "MO": "RAM 700 2026"}];
+
+const STORE_KEY = 'demo_ia_exact_v2';
+const URL_KEY = 'demo_ia_base_url_v3';
+const MODE_KEY = 'demo_ia_qr_mode_v2';
+const AUTH_KEY = 'demo_ia_admin_auth_v1';
+const SHIELD_KEY = 'demo_ia_custom_shield_v1';
+const GSHEET_KEY = 'demo_ia_gsheet_webhook_v1';
+const ADMIN_PASS = '12345';
+
+const DEFAULT_PUBLIC_URL = 'https://inventario-sma.netlify.app';
+const DEFAULT_GSHEET_URL = 'https://script.google.com/macros/s/AKfycbwh4WI0hFBp1JA47G_o50oUca1C1_k1Ty2uzGNwyesfiFrLK_36MfikYqCNMh-c51Fctg/exec';
+
+let rowsData = JSON.parse(localStorage.getItem(STORE_KEY)) || BASE_DATA;
+let basePublicUrl = localStorage.getItem(URL_KEY) || DEFAULT_PUBLIC_URL;
+let gsheetWebhookUrl = DEFAULT_GSHEET_URL;
+try { localStorage.setItem(GSHEET_KEY, DEFAULT_GSHEET_URL); } catch (_) {}
+let qrMode = localStorage.getItem(MODE_KEY) || 'url';
+let isAdminAuthenticated = sessionStorage.getItem(AUTH_KEY) === 'true';
+let currentId = 1;
+let html5QrScanner = null;
+let selectedLabelIds = new Set();
+let customShieldDataUrl = localStorage.getItem(SHIELD_KEY) || null;
+let currentFormPhotos = [];
+let replacingPhotoIndex = -1;
+let livePhotoStream = null;
+let livePhotoFacingMode = 'environment';
+let isSavingCloud = false;
+
+// =========================================================================
+// AVISO BLOQUEANTE DE GUARDADO / SUBIDA DE FOTOS
+// =========================================================================
+function showUploadBlockingModal(title, detail) {
+  const modal = document.getElementById('upload-status-modal');
+  const icon = document.getElementById('upload-modal-icon');
+  const titleEl = document.getElementById('upload-modal-title');
+  const msgEl = document.getElementById('upload-modal-msg');
+  const progEl = document.getElementById('upload-modal-progress-box');
+  const btn = document.getElementById('upload-modal-btn');
+
+  if (icon) {
+    icon.className = 'mx-auto w-14 h-14 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center';
+    icon.innerHTML = '<div class="w-7 h-7 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>';
+  }
+  if (titleEl) titleEl.textContent = title || 'Guardando información...';
+  if (msgEl) msgEl.textContent = 'Espera un momento. No avances ni registres más fotos hasta que aparezca el anuncio de confirmación.';
+  if (progEl) {
+    progEl.className = 'bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-[11px] font-semibold text-blue-900';
+    progEl.textContent = detail || 'Enviando datos...';
+  }
+  if (btn) btn.classList.add('hidden');
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+}
+
+function updateUploadBlockingProgress(detail) {
+  const progEl = document.getElementById('upload-modal-progress-box');
+  if (progEl && detail) progEl.textContent = detail;
+}
+
+function finishUploadBlockingModal(isSuccess, title, detail) {
+  const icon = document.getElementById('upload-modal-icon');
+  const titleEl = document.getElementById('upload-modal-title');
+  const msgEl = document.getElementById('upload-modal-msg');
+  const progEl = document.getElementById('upload-modal-progress-box');
+  const btn = document.getElementById('upload-modal-btn');
+
+  if (icon) {
+    if (isSuccess) {
+      icon.className = 'mx-auto w-14 h-14 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-700 text-2xl font-black';
+      icon.innerHTML = '✓';
+    } else {
+      icon.className = 'mx-auto w-14 h-14 rounded-full bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-700 text-2xl font-black';
+      icon.innerHTML = '!';
+    }
+  }
+  if (titleEl) titleEl.textContent = title || '¡Listo! Ya puedes seguir';
+  if (msgEl) {
+    msgEl.textContent = isSuccess
+      ? 'El proceso terminó correctamente. Ya puedes continuar o registrar más fotos.'
+      : 'El proceso finalizó con una observación. Revisa el detalle antes de continuar.';
+  }
+  if (progEl) {
+    progEl.className = isSuccess
+      ? 'bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-[11px] font-bold text-emerald-900'
+      : 'bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-[11px] font-bold text-amber-900';
+    progEl.textContent = detail || 'Completado.';
+  }
+  if (btn) {
+    btn.classList.remove('hidden');
+    btn.className = isSuccess
+      ? 'w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition'
+      : 'w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-sm transition';
+  }
+}
+
+function closeUploadBlockingModal() {
+  if (isSavingCloud) return;
+  const modal = document.getElementById('upload-status-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+}
+
+// =========================================================================
+// AUTENTICACIÓN DE ENCARGADO DE INVENTARIOS
+// =========================================================================
+function openAuthModal() {
+  const modal = document.getElementById('auth-modal');
+  const inp = document.getElementById('admin-pass-input');
+  const err = document.getElementById('auth-error');
+  if (err) err.classList.add('hidden');
+  if (inp) inp.value = '';
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+  setTimeout(() => inp && inp.focus(), 50);
+}
+
+function closeAuthModal() {
+  const modal = document.getElementById('auth-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+}
+
+function verifyAdminPassword(event) {
+  event.preventDefault();
+  const inp = document.getElementById('admin-pass-input');
+  const err = document.getElementById('auth-error');
+  if (inp && inp.value === ADMIN_PASS) {
+    isAdminAuthenticated = true;
+    try { sessionStorage.setItem(AUTH_KEY, 'true'); } catch (_) {}
+    closeAuthModal();
+    applyRoleUI();
+    switchView('admin');
+  } else if (err) {
+    err.classList.remove('hidden');
+  }
+}
+
+function logoutAdmin() {
+  isAdminAuthenticated = false;
+  try { sessionStorage.removeItem(AUTH_KEY); } catch (_) {}
+  applyRoleUI();
+  switchView('mobile');
+}
+
+function applyRoleUI() {
+  const pubNav = document.getElementById('public-nav');
+  const admNav = document.getElementById('admin-nav');
+  const sub = document.getElementById('header-subtitle');
+  const mobActions = document.getElementById('mob-admin-actions');
+
+  if (isAdminAuthenticated) {
+    if (pubNav) pubNav.classList.add('hidden');
+    if (admNav) {
+      admNav.classList.remove('hidden');
+      admNav.classList.add('flex');
+    }
+    if (sub) sub.textContent = 'Control de inventario elaborado por LUDUSTEAM';
+    if (mobActions) mobActions.classList.remove('hidden');
+  } else {
+    if (pubNav) pubNav.classList.remove('hidden');
+    if (admNav) {
+      admNav.classList.add('hidden');
+      admNav.classList.remove('flex');
+    }
+    if (sub) sub.textContent = 'Consulta pública de ficha técnica';
+    if (mobActions) mobActions.classList.add('hidden');
+  }
+}
+
+// =========================================================================
+// UTILIDADES DE FOTOGRAFÍAS Y FORMATO DE FECHAS
+// =========================================================================
+function normalizePhotoUrl(url) {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '__KEEP_OR_LATEST__' || trimmed === '__KEEP__') return '';
+  if (trimmed.startsWith('data:image')) return trimmed;
+  const idMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/) || trimmed.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if (idMatch && idMatch[1]) {
+    return `https://lh3.googleusercontent.com/d/${idMatch[1]}=w1000`;
+  }
+  return trimmed;
+}
+
+function getPhotoFallbackUrl(url) {
+  if (!url || typeof url !== 'string') return '';
+  const idMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (idMatch && idMatch[1]) {
+    return `https://drive.google.com/thumbnail?id=${idMatch[1]}&sz=w1000`;
+  }
+  return '';
+}
+
+function getRecordPhotos(rec) {
+  if (!rec) return [];
+  return [rec.F1, rec.F2, rec.F3, rec.F4]
+    .map(normalizePhotoUrl)
+    .filter(u => u.length > 0);
+}
+
+function formatDisplayDate(val) {
+  if (val === null || val === undefined) return '';
+  const str = String(val).trim();
+  if (!str || str === 'XXX') return str;
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})T/);
+  if (isoMatch) {
+    return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+  }
+  if (/^\d{5}$/.test(str)) {
+    const serial = Number(str);
+    if (serial > 20000 && serial < 80000) {
+      const utcDays = Math.floor(serial - 25569);
+      const d = new Date(utcDays * 86400 * 1000);
+      const dd = String(d.getUTCDate()).padStart(2, '0');
+      const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const yyyy = d.getUTCFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+  }
+  return str;
+}
+
+function openPhotoLightbox(src) {
+  const box = document.getElementById('photo-lightbox');
+  const img = document.getElementById('lightbox-img');
+  if (box && img && src) {
+    img.src = src;
+    box.classList.remove('hidden');
+    box.classList.add('flex');
+  }
+}
+
+function closePhotoLightbox() {
+  const box = document.getElementById('photo-lightbox');
+  if (box) {
+    box.classList.add('hidden');
+    box.classList.remove('flex');
+  }
+}
+
+function compressImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 720;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.68));
+      };
+      img.onerror = reject;
+      img.src = ev.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleFormPhotosUpload(event) {
+  if (isSavingCloud) return;
+  const files = Array.from(event.target.files || []);
+  if (!files.length) return;
+  const remaining = 4 - currentFormPhotos.length;
+  const toProcess = files.slice(0, Math.max(0, remaining));
+  for (const file of toProcess) {
+    try {
+      const compressed = await compressImageFile(file);
+      currentFormPhotos.push(compressed);
+    } catch (e) {
+      console.error('Error al procesar imagen:', e);
+    }
+  }
+  event.target.value = '';
+  renderFormPhotosPreview();
+}
+
+function removeFormPhoto(index) {
+  currentFormPhotos.splice(index, 1);
+  renderFormPhotosPreview();
+}
+
+function clearAllFormPhotos() {
+  currentFormPhotos = [];
+  renderFormPhotosPreview();
+}
+
+function triggerReplaceFormPhoto(index) {
+  replacingPhotoIndex = index;
+  const inp = document.getElementById('m-photo-replace-input');
+  if (inp) inp.click();
+}
+
+async function handleReplaceSinglePhoto(event) {
+  if (isSavingCloud) return;
+  const file = event.target.files && event.target.files[0];
+  if (!file || replacingPhotoIndex < 0) return;
+  try {
+    const compressed = await compressImageFile(file);
+    currentFormPhotos[replacingPhotoIndex] = compressed;
+    renderFormPhotosPreview();
+  } catch (e) {
+    console.error('Error al sustituir imagen:', e);
+  } finally {
+    replacingPhotoIndex = -1;
+    event.target.value = '';
+  }
+}
+
+function renderFormPhotosPreview() {
+  const grid = document.getElementById('m-photos-preview');
+  const countEl = document.getElementById('m-photo-count');
+  const uploadLbl = document.getElementById('m-photo-upload-label');
+  const liveBtn = document.getElementById('m-btn-live-camera');
+  const clearBtn = document.getElementById('m-btn-clear-photos');
+  const hintEl = document.getElementById('m-photos-hint');
+  if (!grid) return;
+
+  if (countEl) countEl.textContent = String(currentFormPhotos.length);
+  const full = currentFormPhotos.length >= 4;
+  [uploadLbl, liveBtn].forEach(el => {
+    if (!el) return;
+    if (full) el.classList.add('opacity-50', 'pointer-events-none');
+    else el.classList.remove('opacity-50', 'pointer-events-none');
+  });
+  if (clearBtn) {
+    if (currentFormPhotos.length > 0) clearBtn.classList.remove('hidden');
+    else clearBtn.classList.add('hidden');
+  }
+  if (hintEl) {
+    hintEl.textContent = full
+      ? 'Límite de 4 fotografías alcanzado. Puedes sustituir o borrar cualquiera.'
+      : `Puedes agregar hasta ${4 - currentFormPhotos.length} fotografía(s) más con cámara o galería.`;
+  }
+
+  if (!currentFormPhotos.length) {
+    grid.innerHTML = `<div class="col-span-2 sm:col-span-4 text-center py-4 text-[11px] text-slate-400 border border-dashed border-slate-300 rounded-xl bg-white">Sin fotografías adjuntas (0 de 4)</div>`;
+    return;
+  }
+
+  grid.innerHTML = currentFormPhotos.map((src, idx) => {
+    const fb = getPhotoFallbackUrl(src);
+    return `
+      <div class="relative group rounded-xl overflow-hidden border border-slate-200 bg-white shadow-2xs">
+        <img src="${src}" ${fb ? `onerror="this.onerror=null;this.src='${fb}'"` : ''} alt="Foto ${idx + 1}" onclick="openPhotoLightbox(this.src)" class="w-full h-24 object-cover cursor-zoom-in">
+        <span class="absolute top-1 left-1 bg-slate-900/80 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">#${idx + 1}</span>
+        <div class="grid grid-cols-2 divide-x divide-slate-200 border-t border-slate-200 bg-slate-50 text-[10px] font-semibold">
+          <button type="button" onclick="triggerReplaceFormPhoto(${idx})" class="py-1 text-blue-700 hover:bg-blue-50 transition">Sustituir</button>
+          <button type="button" onclick="removeFormPhoto(${idx})" class="py-1 text-rose-700 hover:bg-rose-50 transition">Borrar</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function openLivePhotoCamera() {
+  if (currentFormPhotos.length >= 4) return;
+  const box = document.getElementById('live-photo-cam-box');
+  const video = document.getElementById('live-photo-video');
+  const errEl = document.getElementById('live-cam-error');
+  if (!box || !video) return;
+
+  box.classList.remove('hidden');
+  if (errEl) errEl.classList.add('hidden');
+  closeLivePhotoCamera(true);
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (errEl) {
+      errEl.textContent = 'Tu navegador no permite abrir cámara en vivo aquí. Usa el botón "🖼️ Galería".';
+      errEl.classList.remove('hidden');
+    }
+    return;
+  }
+
+  try {
+    livePhotoStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: livePhotoFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    video.srcObject = livePhotoStream;
+    await video.play();
+  } catch (err) {
+    try {
+      livePhotoStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      video.srcObject = livePhotoStream;
+      await video.play();
+    } catch (err2) {
+      if (errEl) {
+        errEl.textContent = 'No se pudo acceder a la cámara (revisa los permisos del navegador o usa "🖼️ Galería").';
+        errEl.classList.remove('hidden');
+      }
+    }
+  }
+}
+
+function switchLivePhotoFacing() {
+  livePhotoFacingMode = livePhotoFacingMode === 'environment' ? 'user' : 'environment';
+  openLivePhotoCamera();
+}
+
+function closeLivePhotoCamera(keepBoxOpen = false) {
+  if (livePhotoStream) {
+    livePhotoStream.getTracks().forEach(t => t.stop());
+    livePhotoStream = null;
+  }
+  const video = document.getElementById('live-photo-video');
+  if (video) video.srcObject = null;
+  if (!keepBoxOpen) {
+    const box = document.getElementById('live-photo-cam-box');
+    if (box) box.classList.add('hidden');
+  }
+}
+
+function captureLivePhotoFrame() {
+  if (isSavingCloud) return;
+  const video = document.getElementById('live-photo-video');
+  if (!video || !video.videoWidth || currentFormPhotos.length >= 4) return;
+  const maxDim = 720;
+  let w = video.videoWidth;
+  let h = video.videoHeight;
+  if (w > maxDim || h > maxDim) {
+    if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+    else { w = Math.round(w * maxDim / h); h = maxDim; }
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, w, h);
+  currentFormPhotos.push(canvas.toDataURL('image/jpeg', 0.68));
+  renderFormPhotosPreview();
+  if (currentFormPhotos.length >= 4) closeLivePhotoCamera();
+}
+
+function renderPhotosInContainers(rec) {
+  const photos = getRecordPhotos(rec);
+
+  const mobSec = document.getElementById('mob-photos-section');
+  const mobGrid = document.getElementById('mob-photos-grid');
+  const mobCnt = document.getElementById('mob-photos-count');
+  if (mobSec && mobGrid) {
+    if (photos.length > 0) {
+      mobSec.classList.remove('hidden');
+      if (mobCnt) mobCnt.textContent = `${photos.length} / 4`;
+      mobGrid.innerHTML = photos.map((src, idx) => {
+        const fb = getPhotoFallbackUrl(src);
+        return `
+          <button type="button" onclick="openPhotoLightbox(this.querySelector('img').src)" class="group relative rounded-xl overflow-hidden border border-slate-200 bg-white shadow-2xs focus:outline-none">
+            <img src="${src}" ${fb ? `onerror="this.onerror=null;this.src='${fb}'"` : ''} alt="Evidencia ${idx + 1}" class="w-full h-28 object-cover group-hover:scale-105 transition duration-200">
+            <span class="absolute bottom-1 right-1 bg-slate-900/75 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">${idx + 1}</span>
+          </button>
+        `;
+      }).join('');
+    } else {
+      mobSec.classList.add('hidden');
+      mobGrid.innerHTML = '';
+    }
+  }
+
+  const scanBox = document.getElementById('scan-photos-box');
+  const scanGrid = document.getElementById('scan-photos-grid');
+  if (scanBox && scanGrid) {
+    if (photos.length > 0) {
+      scanBox.classList.remove('hidden');
+      scanGrid.innerHTML = photos.map((src, idx) => {
+        const fb = getPhotoFallbackUrl(src);
+        return `
+          <button type="button" onclick="openPhotoLightbox(this.querySelector('img').src)" class="group relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shadow-2xs">
+            <img src="${src}" ${fb ? `onerror="this.onerror=null;this.src='${fb}'"` : ''} alt="Evidencia ${idx + 1}" class="w-full h-24 object-cover group-hover:scale-105 transition">
+            <span class="absolute bottom-1 right-1 bg-slate-900/75 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">#${idx + 1}</span>
+          </button>
+        `;
+      }).join('');
+    } else {
+      scanBox.classList.add('hidden');
+      scanGrid.innerHTML = '';
+    }
+  }
+}
+
+// =========================================================================
+// SINCRONIZACIÓN EN TIEMPO REAL CON GOOGLE SHEETS (NUBE COMPARTIDA)
+// =========================================================================
+function updateGSheetStatus(text, isError = false) {
+  const el = document.getElementById('gsheet-status');
+  if (!el) return;
+  el.textContent = text;
+  el.className = isError
+    ? 'text-[11px] font-semibold text-rose-800 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg'
+    : 'text-[11px] font-semibold text-emerald-800 bg-white border border-emerald-200 px-2.5 py-1 rounded-lg';
+}
+
+function saveGSheetUrl() {
+  const inp = document.getElementById('gsheet-url-input');
+  const testLink = document.getElementById('gsheet-test-link');
+  const url = inp ? inp.value.trim() : '';
+  if (!url) return;
+  if (url.includes('docs.google.com/spreadsheets')) {
+    updateGSheetStatus('Error: Pegaste el link de la hoja, debes pegar la URL /exec de Apps Script', true);
+    return;
+  }
+  gsheetWebhookUrl = url;
+  if (testLink) testLink.href = url;
+  try { localStorage.setItem(GSHEET_KEY, url); } catch (_) {}
+  syncFromGoogleSheets(true);
+}
+
+async function syncFromGoogleSheets(manual = false) {
+  if (!gsheetWebhookUrl) {
+    updateGSheetStatus('Sin conectar (solo local)', false);
+    return;
+  }
+  updateGSheetStatus('Sincronizando con nube...');
+  try {
+    const sep = gsheetWebhookUrl.includes('?') ? '&' : '?';
+    const res = await fetch(`${gsheetWebhookUrl}${sep}t=${Date.now()}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const cloudData = await res.json();
+    if (Array.isArray(cloudData) && cloudData.length > 0) {
+      const localById = new Map(rowsData.map(r => [String(r.id), r]));
+      rowsData = cloudData.map((r, idx) => {
+        const recId = Number(r.id) || (idx + 1);
+        const localRec = localById.get(String(recId));
+        const mergePhoto = (cloudVal, localVal) => {
+          const c = normalizePhotoUrl(cloudVal);
+          if (c) return c;
+          if (localVal && typeof localVal === 'string' && localVal.startsWith('data:image')) return localVal;
+          return '';
+        };
+        return {
+          id: recId,
+          NI: String(r.NI ?? ''),
+          DE: String(r.DE ?? ''),
+          ES: String(r.ES ?? ''),
+          PR: String(r.PR ?? ''),
+          NF: String(r.NF ?? ''),
+          FE: formatDisplayDate(r.FE ?? ''),
+          NS: String(r.NS ?? ''),
+          MA: String(r.MA ?? ''),
+          MO: String(r.MO ?? ''),
+          F1: mergePhoto(r.F1, localRec && localRec.F1),
+          F2: mergePhoto(r.F2, localRec && localRec.F2),
+          F3: mergePhoto(r.F3, localRec && localRec.F3),
+          F4: mergePhoto(r.F4, localRec && localRec.F4)
+        };
+      });
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(rowsData)); } catch (_) {}
+      selectRecord(currentId);
+      renderTable();
+      renderLabelSelector();
+      renderBatchPreview();
+      updateGSheetStatus(`✓ Sincronizado (${rowsData.length} registros)`);
+    } else if (Array.isArray(cloudData) && cloudData.length === 0) {
+      updateGSheetStatus('Hoja conectada (vacía: presiona Subir Todo a Nube)');
+    } else {
+      throw new Error('Formato inesperado');
+    }
+  } catch (err) {
+    console.warn('Error leyendo Google Sheets:', err);
+    updateGSheetStatus(
+      manual
+        ? 'Error de acceso: revisa que Apps Script tenga acceso "Cualquier usuario"'
+        : 'Sin conexión a nube (usando caché local)',
+      true
+    );
+  }
+}
+
+async function postToAppsScript(bodyObj) {
+  const payloadStr = JSON.stringify(bodyObj);
+  try {
+    const res = await fetch(gsheetWebhookUrl, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: payloadStr
+    });
+    const text = await res.text();
+    try {
+      return JSON.parse(text);
+    } catch (_) {
+      return { ok: res.ok, raw: text };
+    }
+  } catch (_) {
+    await fetch(gsheetWebhookUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: payloadStr
+    });
+    return { ok: true, opaque: true };
+  }
+}
+
+async function pushToGoogleSheets(manual = false, modifiedRecord = null) {
+  if (!gsheetWebhookUrl) {
+    finishUploadBlockingModal(true, '¡Listo! Ya puedes seguir', 'Cambios guardados localmente.');
+    return;
+  }
+  isSavingCloud = true;
+  showUploadBlockingModal('Guardando registro y fotografías...', 'Paso 1: Guardando datos en Google Sheets...');
+  updateGSheetStatus('Guardando datos y fotos en nube...');
+  try {
+    // 1) Guardamos primero los registros asegurando que la fila exista en Google Sheets
+    const lightweightRecords = rowsData.map(r => {
+      const mapPhotoField = (val) => {
+        if (!val) return '';
+        if (typeof val === 'string' && val.startsWith('data:image')) return '__KEEP__';
+        return val;
+      };
+      return {
+        id: r.id,
+        NI: r.NI,
+        DE: r.DE,
+        ES: r.ES,
+        PR: r.PR,
+        NF: r.NF,
+        FE: formatDisplayDate(r.FE),
+        NS: r.NS,
+        MA: r.MA,
+        MO: r.MO,
+        F1: mapPhotoField(r.F1),
+        F2: mapPhotoField(r.F2),
+        F3: mapPhotoField(r.F3),
+        F4: mapPhotoField(r.F4)
+      };
+    });
+
+    await postToAppsScript({ action: 'saveAll', records: lightweightRecords });
+
+    // 2) Subimos una por una las fotos nuevas (data:image) hacia Drive y guardamos el enlace real
+    const targets = modifiedRecord ? [modifiedRecord] : rowsData.filter(r =>
+      [r.F1, r.F2, r.F3, r.F4].some(v => typeof v === 'string' && v.startsWith('data:image'))
+    );
+
+    const totalPendingPhotos = targets.reduce((acc, rec) => {
+      return acc + ['F1', 'F2', 'F3', 'F4'].filter(k => typeof rec[k] === 'string' && rec[k].startsWith('data:image')).length;
+    }, 0);
+
+    let uploadedCount = 0;
+    let driveUrlCount = 0;
+    let hadOpaqueUpload = false;
+
+    for (const rec of targets) {
+      const slots = ['F1', 'F2', 'F3', 'F4'];
+      for (let idx = 0; idx < slots.length; idx++) {
+        const slotKey = slots[idx];
+        const val = rec[slotKey];
+        if (val && typeof val === 'string' && val.startsWith('data:image')) {
+          uploadedCount++;
+          const progMsg = `Paso 2: Subiendo foto ${uploadedCount} de ${totalPendingPhotos} a Google Drive...`;
+          updateGSheetStatus(progMsg);
+          updateUploadBlockingProgress(progMsg);
+          const resp = await postToAppsScript({
+            action: 'uploadPhoto',
+            recordId: rec.id,
+            slot: idx + 1,
+            fileName: `${rec.NI || 'BIEN'}_${idx + 1}.jpg`,
+            dataUrl: val
+          });
+          if (resp && resp.url) {
+            driveUrlCount++;
+            const normalized = normalizePhotoUrl(resp.url);
+            rec[slotKey] = normalized;
+            const rowIdx = rowsData.findIndex(r => String(r.id) === String(rec.id));
+            if (rowIdx >= 0) rowsData[rowIdx][slotKey] = normalized;
+          } else if (resp && resp.opaque) {
+            hadOpaqueUpload = true;
+          }
+        }
+      }
+    }
+
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(rowsData)); } catch (_) {}
+    selectRecord(currentId);
+    renderTable();
+
+    isSavingCloud = false;
+    if (uploadedCount > 0 && driveUrlCount === uploadedCount) {
+      const okMsg = `✓ Guardado en Google Sheets y ${driveUrlCount} foto(s) subidas a Google Drive.`;
+      updateGSheetStatus(okMsg);
+      finishUploadBlockingModal(true, '¡Listo! Ya puedes seguir', okMsg);
+    } else if (uploadedCount > 0 && hadOpaqueUpload) {
+      const okMsg = `✓ Se enviaron los datos y ${uploadedCount} foto(s) a Google Sheets y Drive.`;
+      updateGSheetStatus(okMsg);
+      finishUploadBlockingModal(true, '¡Listo! Ya puedes seguir', okMsg);
+      setTimeout(() => syncFromGoogleSheets(false), 4500);
+    } else if (uploadedCount > 0 && driveUrlCount === 0) {
+      const warnMsg = 'Fotos guardadas en equipo. Actualiza e implementa el Apps Script para subirlas a Drive.';
+      updateGSheetStatus(warnMsg, true);
+      finishUploadBlockingModal(false, 'Aviso: Revisa el Apps Script', warnMsg);
+    } else {
+      const okMsg = '✓ Datos guardados correctamente en Google Sheets.';
+      updateGSheetStatus(okMsg);
+      finishUploadBlockingModal(true, '¡Listo! Ya puedes seguir', okMsg);
+    }
+  } catch (err) {
+    console.warn('Error guardando en Google Sheets:', err);
+    isSavingCloud = false;
+    const errMsg = 'Guardado local (sin red para subir a la nube en este momento).';
+    updateGSheetStatus(errMsg, true);
+    finishUploadBlockingModal(false, 'Guardado solo en este equipo', errMsg);
+  }
+}
+
+function openGSheetHelpModal() {
+  const modal = document.getElementById('gsheet-modal');
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+}
+
+function closeGSheetHelpModal() {
+  const modal = document.getElementById('gsheet-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+}
+
+function copyAppsScriptCode() {
+  const ta = document.getElementById('apps-script-code');
+  if (!ta) return;
+  ta.select();
+  document.execCommand('copy');
+  updateGSheetStatus('✓ Código Apps Script copiado al portapapeles');
+}
+
+// =========================================================================
+// CAMBIO DE VISTAS
+// =========================================================================
+function switchView(viewName) {
+  if (!isAdminAuthenticated && viewName !== 'mobile') {
+    viewName = 'mobile';
+  }
+  ['scan', 'mobile', 'admin', 'labels'].forEach(v => {
+    const sec = document.getElementById('view-' + v);
+    const btn = document.getElementById('btn-' + v + '-view');
+    if (sec) sec.classList.toggle('hidden', v !== viewName);
+    if (btn) {
+      if (v === viewName) {
+        btn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white transition';
+      } else if (v === 'labels') {
+        btn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg border border-emerald-600 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition';
+      } else {
+        btn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 transition';
+      }
+    }
+  });
+  if (viewName === 'admin') renderTable();
+  if (viewName === 'labels') {
+    renderLabelSelector();
+    renderBatchPreview();
+  }
+  if (viewName !== 'scan') stopCamera();
+}
+
+// =========================================================================
+// GENERACIÓN DE PAYLOAD Y CÓDIGO QR
+// =========================================================================
+function getQrPayload(rec) {
+  if (qrMode === 'url') {
+    const cleanBase = basePublicUrl.trim().replace(/\/+$/, '');
+    return `${cleanBase}/?id=${rec.id}`;
+  }
+  return `NI:${rec.NI}|DE:${rec.DE}|ES:${rec.ES}|NS:${rec.NS}|MA:${rec.MA}|MO:${rec.MO}`;
+}
+
+function setQrMode(mode) {
+  qrMode = mode;
+  localStorage.setItem(MODE_KEY, mode);
+  const btnUrl = document.getElementById('btn-mode-url');
+  const btnText = document.getElementById('btn-mode-text');
+  const urlCfg = document.getElementById('qr-url-config');
+
+  if (mode === 'url') {
+    btnUrl.className = 'px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-900 text-white transition';
+    btnText.className = 'px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition';
+    urlCfg.classList.remove('hidden');
+  } else {
+    btnText.className = 'px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-900 text-white transition';
+    btnUrl.className = 'px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition';
+    urlCfg.classList.add('hidden');
+  }
+  selectRecord(currentId);
+  renderBatchPreview();
+}
+
+function updateBaseUrl(val) {
+  basePublicUrl = val;
+  localStorage.setItem(URL_KEY, val);
+  selectRecord(currentId);
+  renderBatchPreview();
+}
+
+function drawQrInElement(containerId, text, size) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = '';
+  new QRCode(el, {
+    text: text,
+    width: size,
+    height: size,
+    colorDark: '#000000',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+}
+
+// =========================================================================
+// SELECCIÓN Y RENDERIZADO DE FICHA INDIVIDUAL
+// =========================================================================
+function selectRecord(id) {
+  const rec = rowsData.find(r => r.id === id) || rowsData[0];
+  if (!rec) return;
+  currentId = rec.id;
+
+  const setText = (elId, txt) => {
+    const el = document.getElementById(elId);
+    if (el) el.textContent = txt || '—';
+  };
+
+  setText('f-title', `${rec.NI} — ${rec.DE}`);
+  setText('v-ni', rec.NI);
+  setText('v-de', rec.DE);
+  setText('v-es', rec.ES);
+  setText('v-pr', rec.PR);
+  setText('v-nf', rec.NF);
+  setText('v-fe', formatDisplayDate(rec.FE));
+  setText('v-ns', rec.NS);
+  setText('v-ma', rec.MA);
+  setText('v-mo', rec.MO);
+
+  setText('lbl-ni', rec.NI);
+  setText('lbl-de', rec.DE);
+  setText('lbl-es', rec.ES);
+
+  setText('mob-ni', `NI: ${rec.NI}`);
+  setText('mob-de', rec.DE);
+  setText('mob-es-badge', `ES: ${rec.ES}`);
+  setText('mob-ma', rec.MA);
+  setText('mob-mo', rec.MO);
+  setText('mob-ns', rec.NS);
+  setText('mob-nf', rec.NF);
+  setText('mob-fe', formatDisplayDate(rec.FE));
+
+  const badge = document.getElementById('mob-es-badge');
+  if (badge) {
+    if (rec.ES === 'N') badge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-blue-400 text-slate-950';
+    else if (rec.ES === 'M') badge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-rose-400 text-slate-950';
+    else badge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-400 text-slate-950';
+  }
+
+  const payload = getQrPayload(rec);
+  const linkPreview = document.getElementById('qr-preview-link');
+  if (linkPreview) {
+    linkPreview.textContent = payload;
+    linkPreview.href = qrMode === 'url' ? payload : '#';
+  }
+
+  drawQrInElement('qr-container', payload, 128);
+  drawQrInElement('mob-qr-container', payload, 150);
+  renderPhotosInContainers(rec);
+}
+
+// =========================================================================
+// CÁMARA ESCÁNER Y BUSCADOR
+// =========================================================================
+function startCamera() {
+  const reader = document.getElementById('qr-reader');
+  const msg = document.getElementById('cam-msg');
+  reader.classList.remove('hidden');
+  msg.classList.add('hidden');
+  document.getElementById('btn-cam-on').classList.add('hidden');
+  document.getElementById('btn-cam-off').classList.remove('hidden');
+
+  html5QrScanner = new Html5Qrcode('qr-reader');
+  html5QrScanner.start(
+    { facingMode: 'environment' },
+    { fps: 10, qrbox: { width: 220, height: 220 } },
+    decodedText => {
+      stopCamera();
+      handleScannedText(decodedText);
+    },
+    () => {}
+  ).catch(() => {
+    msg.textContent = 'No se pudo iniciar la cámara. Usa el buscador manual o verifica permisos HTTPS.';
+    msg.classList.remove('hidden');
+    stopCamera();
+  });
+}
+
+function stopCamera() {
+  const reader = document.getElementById('qr-reader');
+  if (reader) reader.classList.add('hidden');
+  document.getElementById('btn-cam-on').classList.remove('hidden');
+  document.getElementById('btn-cam-off').classList.add('hidden');
+  if (html5QrScanner && html5QrScanner.isScanning) {
+    html5QrScanner.stop().catch(() => {});
+  }
+}
+
+function handleScannedText(text) {
+  let found = null;
+  try {
+    const u = new URL(text);
+    const idParam = u.searchParams.get('id');
+    const niParam = u.searchParams.get('ni');
+    if (idParam) found = rowsData.find(r => String(r.id) === String(idParam));
+    if (!found && niParam) found = rowsData.find(r => r.NI.toLowerCase() === niParam.toLowerCase());
+  } catch (_) {}
+
+  if (!found && text.includes('NI:')) {
+    const m = text.match(/NI:([^|]+)/);
+    if (m) found = rowsData.find(r => r.NI.toLowerCase() === m[1].trim().toLowerCase());
+  }
+  if (!found) {
+    const q = text.trim().toLowerCase();
+    found = rowsData.find(r => r.NI.toLowerCase() === q || r.NS.toLowerCase() === q);
+  }
+  if (found) {
+    selectRecord(found.id);
+    switchView('mobile');
+  }
+}
+
+function searchRecords(q) {
+  const dd = document.getElementById('search-dropdown');
+  const term = q.trim().toLowerCase();
+  if (!term) {
+    dd.classList.add('hidden');
+    return;
+  }
+  const matches = rowsData.filter(r =>
+    [r.NI, r.DE, r.ES, r.PR, r.NF, r.FE, r.NS, r.MA, r.MO].some(val =>
+      String(val).toLowerCase().includes(term)
+    )
+  ).slice(0, 20);
+
+  dd.innerHTML = matches.length
+    ? matches.map(r => `
+        <button type="button" onclick="selectRecord(${r.id}); document.getElementById('search-dropdown').classList.add('hidden');" class="w-full text-left px-3 py-2 text-xs hover:bg-blue-50 flex justify-between items-center gap-2">
+          <div>
+            <span class="font-mono font-bold text-slate-900">${r.NI}</span>
+            <span class="text-slate-600 ml-1.5">${r.DE}</span>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${r.ES}</span>
+        </button>`).join('')
+    : '<div class="px-3 py-2.5 text-xs text-slate-500">Sin coincidencias en los 114 registros.</div>';
+  dd.classList.remove('hidden');
+}
+
+// =========================================================================
+// TABLA Y EDICIÓN DEL ENCARGADO
+// =========================================================================
+function renderTable() {
+  const q = (document.getElementById('filter-text')?.value || '').trim().toLowerCase();
+  const es = document.getElementById('filter-es')?.value || 'ALL';
+  const filtered = rowsData.filter(r => {
+    const matchEs = es === 'ALL' || r.ES === es;
+    const matchQ = !q || [r.NI, r.DE, r.ES, r.PR, r.NF, r.FE, r.NS, r.MA, r.MO].some(v => String(v).toLowerCase().includes(q));
+    return matchEs && matchQ;
+  });
+
+  document.getElementById('table-count').textContent = `${filtered.length} de ${rowsData.length} registros`;
+  document.getElementById('table-body').innerHTML = filtered.map(r => {
+    const photoCount = getRecordPhotos(r).length;
+    return `
+      <tr class="hover:bg-slate-50">
+        <td class="px-3 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">${r.NI}</td>
+        <td class="px-3 py-2 font-semibold text-slate-800">${r.DE}</td>
+        <td class="px-3 py-2 text-center font-bold">${r.ES}</td>
+        <td class="px-3 py-2 text-right font-mono text-slate-700">${r.PR}</td>
+        <td class="px-3 py-2 text-slate-600">${r.NF}</td>
+        <td class="px-3 py-2 text-center text-slate-600">${formatDisplayDate(r.FE)}</td>
+        <td class="px-3 py-2 font-mono text-slate-700">${r.NS}</td>
+        <td class="px-3 py-2 text-slate-700">${r.MA}</td>
+        <td class="px-3 py-2 text-slate-700">${r.MO}</td>
+        <td class="px-3 py-2 text-center whitespace-nowrap">
+          <button onclick="openForm(${r.id})" class="px-2 py-1 text-[10px] font-bold rounded-lg ${photoCount > 0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}">
+            📷 ${photoCount}/4
+          </button>
+        </td>
+        <td class="px-3 py-2 text-center whitespace-nowrap space-x-1">
+          <button onclick="selectRecord(${r.id}); switchView('scan');" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-100">QR</button>
+          <button onclick="selectRecord(${r.id}); switchView('mobile');" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">Móvil</button>
+          <button onclick="openForm(${r.id})" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800">Editar</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function editCurrent() {
+  openForm(currentId);
+}
+
+function openForm(id = null) {
+  const modal = document.getElementById('form-modal');
+  const rec = id ? rowsData.find(r => r.id === id) : null;
+  document.getElementById('modal-heading').textContent = rec ? `Modificar Activo (${rec.NI})` : 'Registrar Nuevo Activo';
+  document.getElementById('m-id').value = rec ? rec.id : '';
+  document.getElementById('m-ni').value = rec ? rec.NI : '33-';
+  document.getElementById('m-es').value = rec ? rec.ES : 'B';
+  document.getElementById('m-de').value = rec ? rec.DE : '';
+  document.getElementById('m-pr').value = rec ? rec.PR : '';
+  document.getElementById('m-nf').value = rec ? rec.NF : '';
+  document.getElementById('m-fe').value = rec ? formatDisplayDate(rec.FE) : '';
+  document.getElementById('m-ns').value = rec ? rec.NS : 'SIN SERIE';
+  document.getElementById('m-ma').value = rec ? rec.MA : 'SIN MARCA';
+  document.getElementById('m-mo').value = rec ? rec.MO : 'SIN MODELO';
+
+  currentFormPhotos = rec ? getRecordPhotos(rec) : [];
+  renderFormPhotosPreview();
+
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeForm() {
+  if (isSavingCloud) return;
+  closeLivePhotoCamera();
+  const modal = document.getElementById('form-modal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+async function saveForm(event) {
+  event.preventDefault();
+  if (isSavingCloud) return;
+  const saveBtn = document.getElementById('btn-save-form');
+  if (saveBtn) saveBtn.disabled = true;
+
+  const idVal = document.getElementById('m-id').value;
+  const payload = {
+    id: idVal ? Number(idVal) : (rowsData.reduce((m, r) => Math.max(m, r.id), 0) + 1),
+    NI: document.getElementById('m-ni').value.trim(),
+    DE: document.getElementById('m-de').value.trim(),
+    ES: document.getElementById('m-es').value.trim(),
+    PR: document.getElementById('m-pr').value.trim(),
+    NF: document.getElementById('m-nf').value.trim(),
+    FE: formatDisplayDate(document.getElementById('m-fe').value.trim()),
+    NS: document.getElementById('m-ns').value.trim(),
+    MA: document.getElementById('m-ma').value.trim(),
+    MO: document.getElementById('m-mo').value.trim(),
+    F1: currentFormPhotos[0] || '',
+    F2: currentFormPhotos[1] || '',
+    F3: currentFormPhotos[2] || '',
+    F4: currentFormPhotos[3] || ''
+  };
+  if (idVal) {
+    const idx = rowsData.findIndex(r => r.id === Number(idVal));
+    if (idx >= 0) rowsData[idx] = payload;
+  } else {
+    rowsData.unshift(payload);
+  }
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(rowsData));
+  } catch (e) {
+    console.warn('Almacenamiento local lleno:', e);
+  }
+
+  closeLivePhotoCamera();
+  const modal = document.getElementById('form-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  selectRecord(payload.id);
+  renderTable();
+  renderLabelSelector();
+  renderBatchPreview();
+
+  await pushToGoogleSheets(false, payload);
+  if (saveBtn) saveBtn.disabled = false;
+}
+
+// =========================================================================
+// CENTRO DE IMPRESIÓN DE ETIQUETAS 1 × 3 PULGADAS (ZEBRA ZD421)
+// =========================================================================
+function getShieldSvgOrImg() {
+  if (customShieldDataUrl) {
+    return `<img src="${customShieldDataUrl}" alt="Escudo SMA" style="width:0.68in;height:0.68in;object-fit:contain;display:block;" />`;
+  }
+  return `<svg width="65" height="65" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" style="display:block;flex-shrink:0;">
+    <defs>
+      <path id="smaTopArc" d="M 28,112 A 82,82 0 1,1 192,112" />
+      <path id="smaBotArc" d="M 30,118 A 82,82 0 0,0 190,118" />
+    </defs>
+    <circle cx="110" cy="110" r="106" fill="#ffffff" />
+    <text fill="#0066b3" font-family="Georgia, 'Times New Roman', serif" font-size="17.5" font-weight="bold" letter-spacing="2.4">
+      <textPath href="#smaTopArc" startOffset="50%" text-anchor="middle">SAN MIGUEL DE ALLENDE</textPath>
+    </text>
+    <text fill="#0066b3" font-family="Georgia, 'Times New Roman', serif" font-size="16" font-weight="bold" letter-spacing="3.5">
+      <textPath href="#smaBotArc" startOffset="50%" text-anchor="middle">GUANAJUATO</textPath>
+    </text>
+    <path d="M62 56 C62 46, 82 44, 92 52 C102 44, 118 44, 128 52 C138 44, 158 46, 158 56 C166 64, 162 80, 152 84 L152 126 C152 148, 126 164, 110 174 C94 164, 68 148, 68 126 L68 84 C58 80, 54 64, 62 56 Z" fill="#0f172a" stroke="#0f172a" stroke-width="3" />
+    <path d="M68 60 C72 52, 86 52, 92 58 L92 70 L68 70 Z" fill="#94a3b8" />
+    <path d="M152 60 C148 52, 134 52, 128 58 L128 70 L152 70 Z" fill="#94a3b8" />
+    <path d="M78 68 L142 68 L142 122 C142 140, 122 152, 110 160 C98 152, 78 140, 78 122 Z" fill="#526d96" stroke="#ffffff" stroke-width="2.5" />
+    <text x="110" y="81" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="10.5" font-weight="bold" letter-spacing="2">HIC</text>
+    <text x="87" y="114" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="7.5" font-weight="bold" transform="rotate(-90 87 114)">NOTVS</text>
+    <text x="133" y="114" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="7.5" font-weight="bold" transform="rotate(90 133 114)">NATVS</text>
+    <text x="110" y="150" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="7.5" font-weight="bold" letter-spacing="0.8">VBIQVE</text>
+    <rect x="94" y="85" width="32" height="34" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5" />
+    <path d="M100 106 L110 92 L119 104 L105 114 Z" fill="#0f172a" />
+    <path d="M98 113 L122 113" stroke="#0f172a" stroke-width="3" />
+    <path d="M94 123 L126 123 C126 135, 116 141, 110 143 C104 141, 94 135, 94 123 Z" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.5" />
+    <path d="M110 125 L110 140 M103 131 L117 131" stroke="#0f172a" stroke-width="2.5" />
+  </svg>`;
+}
+
+function updateShieldPreview() {
+  const prev = document.getElementById('shield-thumb-preview');
+  const btnReset = document.getElementById('btn-reset-shield');
+  if (prev) {
+    prev.innerHTML = customShieldDataUrl
+      ? `<img src="${customShieldDataUrl}" alt="Escudo" class="w-full h-full object-contain">`
+      : getShieldSvgOrImg().replace('width="65" height="65"', 'width="24" height="24"');
+  }
+  if (btnReset) {
+    if (customShieldDataUrl) btnReset.classList.remove('hidden');
+    else btnReset.classList.add('hidden');
+  }
+}
+
+function loadCustomShield(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 240;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+      const scale = Math.min(size / img.width, size / img.height);
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+      customShieldDataUrl = canvas.toDataURL('image/png');
+      try {
+        localStorage.setItem(SHIELD_KEY, customShieldDataUrl);
+      } catch (_) {}
+      updateShieldPreview();
+      renderBatchPreview();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+function resetCustomShield() {
+  customShieldDataUrl = null;
+  try {
+    localStorage.removeItem(SHIELD_KEY);
+  } catch (_) {}
+  updateShieldPreview();
+  renderBatchPreview();
+}
+
+function getFilteredSortedLabels() {
+  const q = (document.getElementById('label-filter-text')?.value || '').trim().toLowerCase();
+  const field = document.getElementById('label-filter-field')?.value || 'ALL';
+  const sortBy = document.getElementById('label-sort-by')?.value || 'DEFAULT';
+
+  const filtered = rowsData.filter(r => {
+    if (!q) return true;
+    if (field === 'NI') return String(r.NI).toLowerCase().includes(q);
+    if (field === 'DE') return String(r.DE).toLowerCase().includes(q);
+    return [r.NI, r.DE, r.NS, r.MA].some(v => String(v).toLowerCase().includes(q));
+  });
+
+  if (sortBy === 'NI_ASC') {
+    filtered.sort((a, b) => String(a.NI).localeCompare(String(b.NI), 'es', { numeric: true }));
+  } else if (sortBy === 'NI_DESC') {
+    filtered.sort((a, b) => String(b.NI).localeCompare(String(a.NI), 'es', { numeric: true }));
+  } else if (sortBy === 'DE_ASC') {
+    filtered.sort((a, b) => String(a.DE).localeCompare(String(b.DE), 'es', { sensitivity: 'base' }));
+  } else if (sortBy === 'DE_DESC') {
+    filtered.sort((a, b) => String(b.DE).localeCompare(String(a.DE), 'es', { sensitivity: 'base' }));
+  }
+  return filtered;
+}
+
+function renderLabelSelector() {
+  const listEl = document.getElementById('label-selector-list');
+  if (!listEl) return;
+  const filtered = getFilteredSortedLabels();
+
+  listEl.innerHTML = filtered.map(r => {
+    const checked = selectedLabelIds.has(r.id) ? 'checked' : '';
+    return `
+      <label class="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-slate-50 cursor-pointer">
+        <div class="flex items-center gap-3 min-w-0">
+          <input type="checkbox" ${checked} onchange="toggleLabelSelection(${r.id}, this.checked)" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+          <div class="min-w-0">
+            <div class="font-mono text-xs font-bold text-slate-900">${r.NI}</div>
+            <div class="text-[11px] text-slate-600 truncate">${r.DE}</div>
+          </div>
+        </div>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0">ES: ${r.ES}</span>
+      </label>
+    `;
+  }).join('');
+
+  updateSelectedCounters();
+}
+
+function toggleLabelSelection(id, isChecked) {
+  if (isChecked) selectedLabelIds.add(id);
+  else selectedLabelIds.delete(id);
+  updateSelectedCounters();
+  renderBatchPreview();
+}
+
+function selectAllFiltered(select) {
+  const filtered = getFilteredSortedLabels();
+  filtered.forEach(r => {
+    if (select) selectedLabelIds.add(r.id);
+    else selectedLabelIds.delete(r.id);
+  });
+  renderLabelSelector();
+  renderBatchPreview();
+}
+
+function updateSelectedCounters() {
+  const n = selectedLabelIds.size;
+  const btn = document.getElementById('btn-print-selected');
+  const cnt = document.getElementById('selected-counter');
+  if (btn) btn.textContent = `Imprimir Seleccionadas (${n})`;
+  if (cnt) cnt.textContent = `${n} seleccionadas`;
+}
+
+function buildLabelHtml(rec, qrDomId) {
+  return `
+    <div class="label-1x3 batch-label-item bg-white border border-slate-900 text-black" style="width:3in;height:1in;min-width:3in;max-width:3in;min-height:1in;max-height:1in;padding:0.08in 0.06in;box-sizing:border-box;display:grid;grid-template-columns:0.68in 1fr 0.76in;align-items:start;column-gap:0.05in;overflow:hidden;font-family:Arial,Helvetica,sans-serif;position:relative;">
+      <!-- Logo más grande y alineado arriba a la altura del QR -->
+      <div style="width:0.68in;height:0.68in;display:flex;align-items:flex-start;justify-content:center;overflow:hidden;">
+        ${getShieldSvgOrImg()}
+      </div>
+      <!-- Bloque central fijo: altura 0.76in para que el borde inferior de NS + LUDUSTEAM quede alineado con la base del QR -->
+      <div style="width:100%;height:0.76in;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;padding-top:0.02in;">
+        <div>
+          <div style="text-align:left;font-size:12.5px;line-height:1.05;font-weight:900;font-family:'Arial Black',Arial,monospace;letter-spacing:-0.3px;color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+            ${rec.NI}
+          </div>
+          <div style="margin-top:0.04in;text-align:left;font-size:7.2px;line-height:1.12;font-weight:700;text-transform:uppercase;color:#111;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:0.24in;">
+            ${rec.DE}
+          </div>
+        </div>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:2px;border-top:0.5px solid #cbd5e1;padding-top:1.5px;line-height:1;white-space:nowrap;overflow:hidden;">
+          <span style="font-size:6.8px;font-weight:800;font-family:monospace;color:#000;overflow:hidden;text-overflow:ellipsis;max-width:0.78in;">NS:${rec.NS}</span>
+          <span style="font-size:5px;font-weight:800;color:#1e293b;letter-spacing:-0.15px;flex-shrink:0;">Etiquetado por LUDUSTEAM</span>
+        </div>
+      </div>
+      <!-- QR fijo a la derecha (0.76in = ~72px) -->
+      <div style="width:0.76in;height:0.76in;display:flex;align-items:flex-start;justify-content:center;overflow:hidden;" id="${qrDomId}"></div>
+    </div>
+  `;
+}
+
+function renderBatchPreview() {
+  const container = document.getElementById('batch-preview-container');
+  const info = document.getElementById('preview-queue-info');
+  if (!container) return;
+
+  const list = selectedLabelIds.size > 0
+    ? rowsData.filter(r => selectedLabelIds.has(r.id))
+    : getFilteredSortedLabels().slice(0, 6);
+
+  if (info) {
+    info.textContent = selectedLabelIds.size > 0
+      ? `${list.length} etiqueta(s) en cola`
+      : 'Vista previa (primeras 6 filtradas)';
+  }
+
+  container.innerHTML = list.map(rec => buildLabelHtml(rec, `prev-qr-${rec.id}`)).join('');
+  list.forEach(rec => drawQrInElement(`prev-qr-${rec.id}`, getQrPayload(rec), 70));
+}
+
+function triggerNativePrint(htmlContent, pageCss) {
+  let frame = document.getElementById('print-frame');
+  if (!frame) {
+    frame = document.createElement('iframe');
+    frame.id = 'print-frame';
+    frame.style.position = 'fixed';
+    frame.style.right = '0';
+    frame.style.bottom = '0';
+    frame.style.width = '1px';
+    frame.style.height = '1px';
+    frame.style.opacity = '0';
+    frame.style.pointerEvents = 'none';
+    frame.style.border = '0';
+    document.body.appendChild(frame);
+  }
+
+  const doc = frame.contentWindow.document;
+  const compiledStyles = Array.from(document.querySelectorAll('head style'))
+    .filter(s => !s.textContent.includes('#print-label'))
+    .map(s => s.outerHTML)
+    .join('\n');
+
+  doc.open();
+  doc.write(`<!DOCTYPE html>
+    <html lang="es"><head><meta charset="UTF-8"><title>Imprimir — Inventario SMA</title>
+    ${compiledStyles}
+    <style>
+      ${pageCss}
+      * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      html, body { margin: 0; padding: 0; background: #ffffff; font-family: 'Inter', Arial, Helvetica, sans-serif; }
+      .hidden { display: none !important; }
+    </style>
+    </head><body>${htmlContent}</body></html>`);
+  doc.close();
+
+  // Llamada síncrona inmediata dentro del clic del usuario para que ningún navegador la bloquee
+  try {
+    frame.contentWindow.focus();
+    frame.contentWindow.print();
+  } catch (_) {
+    window.print();
+  }
+}
+
+function printSingleLabel() {
+  const rec = rowsData.find(r => r.id === currentId) || rowsData[0];
+  if (!rec) return;
+  const printArea = document.getElementById('batch-print-area');
+  if (!printArea) return;
+
+  printArea.innerHTML = buildLabelHtml(rec, 'single-print-qr');
+  drawQrInElement('single-print-qr', getQrPayload(rec), 70);
+
+  const canvas = document.querySelector('#single-print-qr canvas');
+  if (canvas) {
+    const dataUrl = canvas.toDataURL('image/png');
+    const qrHolder = document.getElementById('single-print-qr');
+    if (qrHolder) {
+      qrHolder.innerHTML = `<img src="${dataUrl}" alt="QR" style="width:70px;height:70px;display:block;image-rendering:pixelated;" />`;
+    }
+  }
+
+  document.body.classList.add('printing-batch');
+  printArea.classList.remove('hidden');
+
+  const cleanup = () => {
+    document.body.classList.remove('printing-batch');
+    printArea.classList.add('hidden');
+  };
+  window.addEventListener('afterprint', cleanup, { once: true });
+
+  triggerNativePrint(
+    printArea.innerHTML,
+    `@page { size: 3in 1in; margin: 0; } .batch-label-item { border: none !important; page-break-after: always; break-after: page; } .batch-label-item:last-child { page-break-after: auto; break-after: auto; }`
+  );
+  setTimeout(cleanup, 1500);
+}
+
+function printBatchLabels(mode) {
+  const list = mode === 'all'
+    ? getFilteredSortedLabels()
+    : rowsData.filter(r => selectedLabelIds.has(r.id));
+
+  if (!list.length) return;
+  const printArea = document.getElementById('batch-print-area');
+  if (!printArea) return;
+
+  printArea.innerHTML = list.map((rec, i) => buildLabelHtml(rec, `batch-qr-${rec.id}-${i}`)).join('');
+  list.forEach((rec, i) => {
+    const domId = `batch-qr-${rec.id}-${i}`;
+    drawQrInElement(domId, getQrPayload(rec), 70);
+    const canvas = document.querySelector(`#${domId} canvas`);
+    if (canvas) {
+      const dataUrl = canvas.toDataURL('image/png');
+      const qrHolder = document.getElementById(domId);
+      if (qrHolder) {
+        qrHolder.innerHTML = `<img src="${dataUrl}" alt="QR" style="width:70px;height:70px;display:block;image-rendering:pixelated;" />`;
+      }
+    }
+  });
+
+  document.body.classList.add('printing-batch');
+  printArea.classList.remove('hidden');
+
+  const cleanup = () => {
+    document.body.classList.remove('printing-batch');
+    printArea.classList.add('hidden');
+  };
+  window.addEventListener('afterprint', cleanup, { once: true });
+
+  triggerNativePrint(
+    printArea.innerHTML,
+    `@page { size: 3in 1in; margin: 0; } .batch-label-item { border: none !important; page-break-after: always; break-after: page; } .batch-label-item:last-child { page-break-after: auto; break-after: auto; }`
+  );
+  setTimeout(cleanup, 1500);
+}
+
+function printQuarterLetterSheet() {
+  const mobSec = document.getElementById('view-mobile');
+  if (!mobSec) return;
+
+  const qrCanvas = document.querySelector('#mob-qr-container canvas');
+  let clonedHtml = mobSec.innerHTML;
+  if (qrCanvas) {
+    const qrDataUrl = qrCanvas.toDataURL('image/png');
+    clonedHtml = clonedHtml.replace(
+      /<div id="mob-qr-container"[\s\S]*?<\/div>/,
+      `<div id="mob-qr-container" class="flex items-center justify-center"><img src="${qrDataUrl}" alt="QR" style="width:150px;height:150px;image-rendering:pixelated;" /></div>`
+    );
+  }
+
+  document.documentElement.classList.add('printing-sheet');
+  const cleanup = () => {
+    document.documentElement.classList.remove('printing-sheet');
+  };
+  window.addEventListener('afterprint', cleanup, { once: true });
+
+  triggerNativePrint(
+    `<div style="max-width:4.5in;margin:0 auto;padding:0.25in;">${clonedHtml}</div>`,
+    `@page { size: letter; margin: 0.4in; } #mob-admin-actions, #btn-print-quarter-sheet { display: none !important; }`
+  );
+  setTimeout(cleanup, 1500);
+}
+
+// =========================================================================
+// EXPORTACIÓN CSV Y EXCEL
+// =========================================================================
+function exportCSV() {
+  const headers = ['NI', 'DE', 'ES', 'PR', 'NF', 'FE', 'NS', 'MA', 'MO'];
+  const csvRows = [
+    headers.join(','),
+    ...rowsData.map(r => headers.map(h => {
+      const val = h === 'FE' ? formatDisplayDate(r[h]) : (r[h] ?? '');
+      return `"${String(val).replace(/"/g, '""')}"`;
+    }).join(','))
+  ];
+  const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Inventario_SMA_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+}
+
+function exportXLSX() {
+  if (typeof XLSX === 'undefined') {
+    exportCSV();
+    return;
+  }
+  const cleanRows = rowsData.map(r => ({
+    NI: r.NI,
+    DE: r.DE,
+    ES: r.ES,
+    PR: r.PR,
+    NF: r.NF,
+    FE: formatDisplayDate(r.FE),
+    NS: r.NS,
+    MA: r.MA,
+    MO: r.MO
+  }));
+  const ws = XLSX.utils.json_to_sheet(cleanRows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Inventario SMA');
+  XLSX.writeFile(wb, `Inventario_SMA_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+
+// =========================================================================
+// REGISTRO GLOBAL DE FUNCIONES E INICIALIZACIÓN
+// =========================================================================
+Object.assign(window, {
+  openAuthModal,
+  closeAuthModal,
+  verifyAdminPassword,
+  logoutAdmin,
+  switchView,
+  startCamera,
+  stopCamera,
+  searchRecords,
+  setQrMode,
+  updateBaseUrl,
+  selectRecord,
+  editCurrent,
+  openForm,
+  closeForm,
+  saveForm,
+  handleFormPhotosUpload,
+  removeFormPhoto,
+  clearAllFormPhotos,
+  triggerReplaceFormPhoto,
+  handleReplaceSinglePhoto,
+  openLivePhotoCamera,
+  switchLivePhotoFacing,
+  closeLivePhotoCamera,
+  captureLivePhotoFrame,
+  openPhotoLightbox,
+  closePhotoLightbox,
+  saveGSheetUrl,
+  syncFromGoogleSheets,
+  pushToGoogleSheets,
+  openGSheetHelpModal,
+  closeGSheetHelpModal,
+  copyAppsScriptCode,
+  renderTable,
+  loadCustomShield,
+  resetCustomShield,
+  printSingleLabel,
+  printBatchLabels,
+  printQuarterLetterSheet,
+  renderLabelSelector,
+  toggleLabelSelection,
+  selectAllFiltered,
+  renderBatchPreview,
+  exportCSV,
+  exportXLSX,
+  closeUploadBlockingModal
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  const urlInput = document.getElementById('base-url-input');
+  if (urlInput) urlInput.value = basePublicUrl;
+
+  const gsheetInput = document.getElementById('gsheet-url-input');
+  if (gsheetInput) gsheetInput.value = gsheetWebhookUrl;
+
+  updateShieldPreview();
+
+  const params = new URLSearchParams(window.location.search);
+  const idParam = params.get('id');
+  const niParam = params.get('ni');
+  let initialRec = rowsData[0];
+
+  if (idParam) {
+    initialRec = rowsData.find(r => String(r.id) === String(idParam)) || initialRec;
+  } else if (niParam) {
+    initialRec = rowsData.find(r => r.NI.toLowerCase() === niParam.toLowerCase()) || initialRec;
+  }
+
+  if (initialRec) selectRecord(initialRec.id);
+  applyRoleUI();
+
+  if (idParam || niParam || !isAdminAuthenticated) {
+    switchView('mobile');
+  } else {
+    switchView('scan');
+  }
+
+  syncFromGoogleSheets(false);
+});
+</script>
+</body>
+</html>
