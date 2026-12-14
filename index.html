@@ -35,19 +35,12 @@
       </div>
       <div>
         <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Sistema de Inventario — SMA</h1>
-        <p id="header-subtitle" class="text-[11px] text-slate-500">Consulta pública de ficha técnica</p>
+        <p id="header-subtitle" class="text-[11px] text-slate-500">Control de inventario elaborado por LUDUSTEAM</p>
       </div>
     </div>
 
-    <!-- Botón de acceso para usuarios públicos -->
-    <div id="public-nav" class="flex items-center gap-2">
-      <button onclick="openAuthModal()" class="px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition flex items-center gap-1.5">
-        <span>🔒 Acceso Encargado</span>
-      </button>
-    </div>
-
-    <!-- Menú completo exclusivo para Encargado autenticado -->
-    <div id="admin-nav" class="hidden flex-wrap items-center gap-1.5 sm:gap-2">
+    <!-- Menú completo de navegación -->
+    <div id="admin-nav" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
       <button onclick="switchView('scan')" id="btn-scan-view" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white transition">
         1. Escáner / Etiqueta
       </button>
@@ -66,9 +59,6 @@
       <button onclick="exportXLSX()" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-blue-600 bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
         Excel
       </button>
-      <button onclick="logoutAdmin()" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
-        Salir
-      </button>
     </div>
   </div>
 </header>
@@ -83,7 +73,7 @@
     <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
       <div class="border-b border-slate-100 pb-3">
         <h2 class="text-sm font-bold text-slate-900">Lectura y Búsqueda de Activos</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Escanea un código QR con la cámara o busca por NI, DE, NS o MA.</p>
+        <p class="text-xs text-slate-500 mt-0.5">Escanea un código QR con la cámara o busca por Inventario, Descripción, Serie, Área o Usuario.</p>
       </div>
 
       <div class="flex gap-2">
@@ -100,7 +90,7 @@
 
       <div>
         <label for="search-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Buscar registro en base de datos:</label>
-        <input type="text" id="search-input" placeholder="Ej. 33-401001401, AIRE, LENOVO, NISSAN..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-xs focus:border-blue-600 focus:outline-none" oninput="searchRecords(this.value)">
+        <input type="text" id="search-input" placeholder="Ej. 401001401, AIRE, MIRAGE, CONTRALORIA, HUMBERTO..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-xs focus:border-blue-600 focus:outline-none" oninput="searchRecords(this.value)">
         <div id="search-dropdown" class="mt-2 max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white shadow-sm hidden"></div>
       </div>
 
@@ -144,15 +134,20 @@
       <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
         <!-- Datos del Activo -->
         <div class="md:col-span-7 grid grid-cols-2 gap-2 text-xs">
-          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">NI</span><span id="v-ni" class="font-mono font-bold text-slate-900">—</span></div>
-          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">ES</span><span id="v-es" class="font-bold text-slate-900">—</span></div>
-          <div class="col-span-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">DE</span><span id="v-de" class="font-semibold text-slate-900">—</span></div>
-          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">PR</span><span id="v-pr" class="font-mono font-semibold text-slate-900">—</span></div>
-          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">NF</span><span id="v-nf" class="font-semibold text-slate-900">—</span></div>
-          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">FE</span><span id="v-fe" class="font-semibold text-slate-900">—</span></div>
-          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">NS</span><span id="v-ns" class="font-mono font-semibold text-slate-900 break-all">—</span></div>
-          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">MA</span><span id="v-ma" class="font-semibold text-slate-900">—</span></div>
-          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">MO</span><span id="v-mo" class="font-semibold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">ID / NUM_INVENTARIO</span><span id="v-ni" class="font-mono font-bold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">ESTADO / ESTATUS</span><span id="v-es" class="font-bold text-slate-900">—</span></div>
+          <div class="col-span-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">DESCRIPCIÓN</span><span id="v-de" class="font-semibold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">PRECIO</span><span id="v-pr" class="font-mono font-semibold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">NUM_FACTURA</span><span id="v-nf" class="font-semibold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">FECHA</span><span id="v-fe" class="font-semibold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">NUM_SERIE</span><span id="v-ns" class="font-mono font-semibold text-slate-900 break-all">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">MARCA</span><span id="v-ma" class="font-semibold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">MODELO</span><span id="v-mo" class="font-semibold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">DIRECCION</span><span id="v-dir" class="font-semibold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">AREA</span><span id="v-area" class="font-semibold text-slate-900">—</span></div>
+          <div class="col-span-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">NOMBRE_USUARIO</span><span id="v-usr" class="font-semibold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">FECHA_ACTUALIZACION</span><span id="v-fact" class="font-semibold text-slate-900">—</span></div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70"><span class="text-[10px] text-slate-400 block">ESTATUS</span><span id="v-est" class="font-bold text-slate-900">—</span></div>
         </div>
 
         <!-- Tarjeta Clásica QR -->
@@ -187,10 +182,10 @@
             Ficha Técnica de Inventario
           </span>
           <span id="mob-es-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950">
-            ES: B
+            ESTADO: B
           </span>
         </div>
-        <div class="font-mono text-xs font-semibold text-slate-600" id="mob-ni">NI: 33-401001401</div>
+        <div class="font-mono text-xs font-semibold text-slate-600" id="mob-ni">ID 33 — INV: 401001401</div>
         <h2 class="text-lg font-extrabold tracking-tight text-slate-900 mt-0.5 leading-snug" id="mob-de">AIRE ACONDICIONADO</h2>
       </div>
 
@@ -198,24 +193,44 @@
       <div class="p-5 space-y-4">
         <div class="grid grid-cols-2 gap-2.5 text-xs">
           <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
-            <span class="block text-[10px] font-semibold uppercase text-slate-400">Marca (MA)</span>
+            <span class="block text-[10px] font-semibold uppercase text-slate-400">Marca</span>
             <span id="mob-ma" class="font-bold text-slate-900 mt-0.5 block">—</span>
           </div>
           <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
-            <span class="block text-[10px] font-semibold uppercase text-slate-400">Modelo (MO)</span>
+            <span class="block text-[10px] font-semibold uppercase text-slate-400">Modelo</span>
             <span id="mob-mo" class="font-bold text-slate-900 mt-0.5 block">—</span>
           </div>
           <div class="col-span-2 bg-slate-50 border border-slate-200/80 rounded-xl p-3">
-            <span class="block text-[10px] font-semibold uppercase text-slate-400">Número de Serie (NS)</span>
+            <span class="block text-[10px] font-semibold uppercase text-slate-400">Número de Serie</span>
             <span id="mob-ns" class="font-mono font-bold text-slate-900 mt-0.5 block break-all">—</span>
           </div>
           <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
-            <span class="block text-[10px] font-semibold uppercase text-slate-400">No. Factura (NF)</span>
+            <span class="block text-[10px] font-semibold uppercase text-slate-400">Dirección</span>
+            <span id="mob-dir" class="font-semibold text-slate-900 mt-0.5 block">—</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <span class="block text-[10px] font-semibold uppercase text-slate-400">Área</span>
+            <span id="mob-area" class="font-semibold text-slate-900 mt-0.5 block">—</span>
+          </div>
+          <div class="col-span-2 bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <span class="block text-[10px] font-semibold uppercase text-slate-400">Usuario Resguardante</span>
+            <span id="mob-usr" class="font-bold text-slate-900 mt-0.5 block">—</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <span class="block text-[10px] font-semibold uppercase text-slate-400">No. Factura</span>
             <span id="mob-nf" class="font-semibold text-slate-900 mt-0.5 block">—</span>
           </div>
           <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
-            <span class="block text-[10px] font-semibold uppercase text-slate-400">Fecha (FE)</span>
+            <span class="block text-[10px] font-semibold uppercase text-slate-400">Fecha</span>
             <span id="mob-fe" class="font-semibold text-slate-900 mt-0.5 block">—</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <span class="block text-[10px] font-semibold uppercase text-slate-400">Actualización</span>
+            <span id="mob-fact" class="font-semibold text-slate-900 mt-0.5 block">—</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <span class="block text-[10px] font-semibold uppercase text-slate-400">Estatus</span>
+            <span id="mob-est" class="font-bold text-slate-900 mt-0.5 block">—</span>
           </div>
         </div>
 
@@ -244,8 +259,8 @@
           </button>
         </div>
 
-        <!-- Botones de Acción Móvil (Solo visibles para el Encargado autenticado) -->
-        <div id="mob-admin-actions" class="hidden grid grid-cols-2 gap-2.5 pt-1">
+        <!-- Botones de Acción Móvil -->
+        <div id="mob-admin-actions" class="grid grid-cols-2 gap-2.5 pt-1">
           <button onclick="editCurrent()" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition">
             Modificar Registro
           </button>
@@ -306,37 +321,49 @@
 
     <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2 flex-1">
-        <input type="text" id="filter-text" placeholder="Filtrar por NI, DE, ES, PR, NF, FE, NS, MA, MO..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs w-full md:w-96 focus:border-blue-600 focus:outline-none" oninput="renderTable()">
+        <input type="text" id="filter-text" placeholder="Filtrar por ID, Inventario, Descripción, Serie, Marca, Dirección, Área, Usuario..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs w-full md:w-96 focus:border-blue-600 focus:outline-none" oninput="renderTable()">
         <select id="filter-es" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:border-blue-600 focus:outline-none" onchange="renderTable()">
-          <option value="ALL">Estado (ES): Todos</option>
+          <option value="ALL">Estado: Todos</option>
           <option value="B">B (Bueno)</option>
           <option value="N">N (Nuevo)</option>
           <option value="M">M (Malo)</option>
           <option value="XXX">XXX</option>
         </select>
-        <span id="table-count" class="text-xs text-slate-500 font-medium px-2">114 registros</span>
+        <span id="table-count" class="text-xs text-slate-500 font-medium px-2">0 registros</span>
       </div>
-      <button onclick="openForm()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-sm transition">
-        + Registrar Nuevo Bien
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="openImportModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-sm transition">
+          📤 Subir Base de Datos (Excel/CSV)
+        </button>
+        <button onclick="openForm()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-sm transition">
+          + Registrar Nuevo Bien
+        </button>
+      </div>
     </div>
 
+    <!-- Tabla Principal de Registros del Inventario -->
     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-      <div class="overflow-x-auto">
+      <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
         <table class="min-w-full divide-y divide-slate-200 text-xs">
-          <thead class="bg-slate-900 text-white">
+          <thead class="bg-slate-100 text-slate-700 sticky top-0 z-10 shadow-2xs">
             <tr>
-              <th class="px-3 py-2.5 text-left font-semibold">NI</th>
-              <th class="px-3 py-2.5 text-left font-semibold">DE</th>
-              <th class="px-3 py-2.5 text-center font-semibold">ES</th>
-              <th class="px-3 py-2.5 text-right font-semibold">PR</th>
-              <th class="px-3 py-2.5 text-left font-semibold">NF</th>
-              <th class="px-3 py-2.5 text-center font-semibold">FE</th>
-              <th class="px-3 py-2.5 text-left font-semibold">NS</th>
-              <th class="px-3 py-2.5 text-left font-semibold">MA</th>
-              <th class="px-3 py-2.5 text-left font-semibold">MO</th>
-              <th class="px-3 py-2.5 text-center font-semibold">Fotos</th>
-              <th class="px-3 py-2.5 text-center font-semibold">Acciones</th>
+              <th class="px-2.5 py-2.5 text-center font-bold whitespace-nowrap">ID</th>
+              <th class="px-2.5 py-2.5 text-left font-bold whitespace-nowrap">NUM_INVENTARIO</th>
+              <th class="px-2.5 py-2.5 text-left font-bold whitespace-nowrap">DESCRIPCIÓN</th>
+              <th class="px-2.5 py-2.5 text-center font-bold">ESTADO</th>
+              <th class="px-2.5 py-2.5 text-right font-bold">PRECIO</th>
+              <th class="px-2.5 py-2.5 text-left font-bold whitespace-nowrap">NUM_FACTURA</th>
+              <th class="px-2.5 py-2.5 text-center font-bold">FECHA</th>
+              <th class="px-2.5 py-2.5 text-left font-bold whitespace-nowrap">NUM_SERIE</th>
+              <th class="px-2.5 py-2.5 text-left font-bold">MARCA</th>
+              <th class="px-2.5 py-2.5 text-left font-bold">MODELO</th>
+              <th class="px-2.5 py-2.5 text-left font-bold">DIRECCION</th>
+              <th class="px-2.5 py-2.5 text-left font-bold">AREA</th>
+              <th class="px-2.5 py-2.5 text-left font-bold whitespace-nowrap">NOMBRE_USUARIO</th>
+              <th class="px-2.5 py-2.5 text-center font-bold whitespace-nowrap">FECHA_ACTUALIZACION</th>
+              <th class="px-2.5 py-2.5 text-center font-bold">ESTATUS</th>
+              <th class="px-2.5 py-2.5 text-center font-bold">Fotos</th>
+              <th class="px-2.5 py-2.5 text-center font-bold">Acciones</th>
             </tr>
           </thead>
           <tbody id="table-body" class="divide-y divide-slate-100 bg-white"></tbody>
@@ -346,78 +373,56 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- VISTA 4: CENTRO DE IMPRESIÓN DE ETIQUETAS 1×3 PULGADAS (LOTE / TODAS) -->
+  <!-- VISTA 4: CENTRO DE IMPRESIÓN DE ETIQUETAS 1×3" (ZEBRA ZD421)          -->
   <!-- ===================================================================== -->
   <section id="view-labels" class="hidden space-y-4">
-    <!-- Barra de Control y Selección -->
-    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-        <div>
-          <h2 class="text-sm sm:text-base font-bold text-slate-900">Centro de Impresión de Etiquetas (1 × 3 pulgadas)</h2>
-          <p class="text-xs text-slate-500">Selecciona una, varias o todas las etiquetas para imprimirlas con la impresora ZEBRA ZD421</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-            <div id="shield-thumb-preview" class="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0"></div>
-            <label class="cursor-pointer px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition">
-              Subir y Guardar Escudo
-              <input type="file" accept="image/*" class="hidden" onchange="loadCustomShield(event)">
-            </label>
-            <button type="button" id="btn-reset-shield" onclick="resetCustomShield()" class="hidden px-2 py-1 text-[11px] font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 transition" title="Quitar escudo guardado">
-              Quitar
-            </button>
-          </div>
-          <button onclick="printBatchLabels('selected')" id="btn-print-selected" class="px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
-            Imprimir Seleccionadas (0)
-          </button>
-          <button onclick="printBatchLabels('all')" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition">
-            Imprimir Todas (114)
-          </button>
-        </div>
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 flex-1">
+        <input type="text" id="label-filter-text" placeholder="Buscar por Inventario, Descripción, Serie, Área o Usuario..." class="border border-slate-300 rounded-xl px-3 py-2 text-xs w-full sm:w-72 focus:border-blue-600 focus:outline-none" oninput="renderLabelSelector(); renderBatchPreview();">
+        <select id="label-filter-field" class="border border-slate-300 rounded-xl px-2.5 py-2 text-xs bg-white" onchange="renderLabelSelector(); renderBatchPreview();">
+          <option value="ALL">Todos los campos</option>
+          <option value="NI">Solo NUM_INVENTARIO</option>
+          <option value="DE">Solo DESCRIPCIÓN</option>
+        </select>
+        <select id="label-sort-by" class="border border-slate-300 rounded-xl px-2.5 py-2 text-xs bg-white" onchange="renderLabelSelector(); renderBatchPreview();">
+          <option value="DEFAULT">Orden original</option>
+          <option value="NI_ASC">Inventario A → Z</option>
+          <option value="NI_DESC">Inventario Z → A</option>
+          <option value="DE_ASC">Descripción A → Z</option>
+          <option value="DE_DESC">Descripción Z → A</option>
+        </select>
       </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2 flex-1">
-          <select id="label-filter-field" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white font-semibold text-slate-700 focus:border-blue-600 focus:outline-none" onchange="renderLabelSelector()">
-            <option value="ALL">Buscar en: Todo</option>
-            <option value="NI">Solo por NI</option>
-            <option value="DE">Solo por DE</option>
-          </select>
-          <input type="text" id="label-filter-text" placeholder="Escribe NI o Descripción..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs w-full sm:w-64 focus:border-blue-600 focus:outline-none" oninput="renderLabelSelector()">
-          <select id="label-sort-by" class="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white font-semibold text-slate-700 focus:border-blue-600 focus:outline-none" onchange="renderLabelSelector(); renderBatchPreview();">
-            <option value="DEFAULT">Orden: Original</option>
-            <option value="NI_ASC">Ordenar NI (A → Z / 0 → 9)</option>
-            <option value="NI_DESC">Ordenar NI (Z → A / 9 → 0)</option>
-            <option value="DE_ASC">Ordenar DE (A → Z)</option>
-            <option value="DE_DESC">Ordenar DE (Z → A)</option>
-          </select>
-          <button onclick="selectAllFiltered(true)" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 transition">
-            Seleccionar Filtradas
-          </button>
-          <button onclick="selectAllFiltered(false)" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 transition">
-            Limpiar Selección
-          </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-2 border border-slate-200 rounded-xl px-2.5 py-1 bg-slate-50">
+          <div id="shield-thumb-preview" class="w-6 h-6 flex items-center justify-center overflow-hidden"></div>
+          <label class="cursor-pointer text-[11px] font-semibold text-blue-700 hover:underline">
+            Cambiar Escudo
+            <input type="file" accept="image/*" class="hidden" onchange="loadCustomShield(event)">
+          </label>
+          <button type="button" id="btn-reset-shield" onclick="resetCustomShield()" class="hidden text-[11px] font-semibold text-rose-600 hover:underline">Restaurar</button>
         </div>
-        <span id="selected-counter" class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl">
-          0 seleccionadas
-        </span>
+        <button type="button" onclick="selectAllFiltered(true)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold">Marcar visibles</button>
+        <button type="button" onclick="selectAllFiltered(false)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold">Limpiar</button>
+        <button type="button" id="btn-print-selected" onclick="printBatchLabels('selected')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">Imprimir Seleccionadas (0)</button>
+        <button type="button" id="btn-print-all" onclick="printBatchLabels('all')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Imprimir Todas</button>
       </div>
     </div>
 
-    <!-- Grid Interactivo de Selección y Vista Previa -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <!-- Lista con Checkboxes -->
-      <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-        <div class="max-h-[520px] overflow-y-auto divide-y divide-slate-100" id="label-selector-list"></div>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between text-xs font-bold text-slate-700">
+          <span>Seleccionar bienes a etiquetar</span>
+          <span id="selected-counter" class="text-blue-700">0 seleccionadas</span>
+        </div>
+        <div id="label-selector-list" class="max-h-[520px] overflow-y-auto divide-y divide-slate-100"></div>
       </div>
 
-      <!-- Vista Previa en Tiempo Real de las Etiquetas Elegidas -->
-      <div class="lg:col-span-6 bg-slate-100 border border-slate-200 rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-slate-800">Vista previa de cola de impresión (1" × 3")</span>
-          <span id="preview-queue-info" class="text-[11px] text-slate-500">Mostrando selección</span>
+      <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h3 class="text-xs font-bold text-slate-900">Vista Previa Real 1 × 3 pulgadas (Zebra ZD421)</h3>
+          <span id="preview-queue-info" class="text-[11px] font-semibold text-slate-500">Vista previa</span>
         </div>
-        <div id="batch-preview-container" class="max-h-[480px] overflow-y-auto space-y-3 flex flex-col items-center py-2"></div>
+        <div id="batch-preview-container" class="flex flex-wrap gap-3 justify-center bg-slate-100/70 p-4 rounded-xl min-h-[240px]"></div>
       </div>
     </div>
   </section>
@@ -427,27 +432,6 @@
 <!-- CONTENEDORES EXCLUSIVOS DE IMPRESIÓN DIRECTA (OCULTOS EN PANTALLA) -->
 <div id="batch-print-area" class="hidden"></div>
 <div id="sheet-print-area" class="hidden"></div>
-
-<!-- MODAL DE ACCESO ENCARGADO -->
-<div id="auth-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
-  <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
-    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-      <h3 class="text-sm font-bold text-slate-900">🔒 Acceso de Encargado</h3>
-      <button type="button" onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-2">✕</button>
-    </div>
-    <form onsubmit="verifyAdminPassword(event)" class="space-y-3">
-      <div>
-        <label for="admin-pass-input" class="block text-xs font-semibold text-slate-700 mb-1">Contraseña de administrador:</label>
-        <input type="password" id="admin-pass-input" required placeholder="Ingresa contraseña..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:border-blue-600 focus:outline-none">
-      </div>
-      <p id="auth-error" class="hidden text-xs font-semibold text-rose-600">Contraseña incorrecta. Intenta de nuevo.</p>
-      <div class="flex justify-end gap-2 pt-1">
-        <button type="button" onclick="closeAuthModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancelar</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Entrar</button>
-      </div>
-    </form>
-  </div>
-</div>
 
 <!-- MODAL DE REGISTRO / MODIFICACIÓN DE BIEN -->
 <div id="form-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
@@ -459,13 +443,17 @@
 
     <form onsubmit="saveForm(event)" class="space-y-4">
       <input type="hidden" id="m-id">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Número de Inventario (NI)</label>
+          <label class="block font-semibold text-slate-700 mb-1">ID (Dependencia)</label>
+          <input type="text" id="m-id-dep" placeholder="Ej. 33" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono focus:border-blue-600 focus:outline-none">
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">NUM_INVENTARIO</label>
           <input type="text" id="m-ni" required class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono focus:border-blue-600 focus:outline-none">
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Estado (ES)</label>
+          <label class="block font-semibold text-slate-700 mb-1">ESTADO</label>
           <select id="m-es" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white focus:border-blue-600 focus:outline-none">
             <option value="B">B (Bueno)</option>
             <option value="N">N (Nuevo)</option>
@@ -473,33 +461,55 @@
             <option value="XXX">XXX</option>
           </select>
         </div>
-        <div class="sm:col-span-2">
-          <label class="block font-semibold text-slate-700 mb-1">Descripción (DE)</label>
+        <div class="sm:col-span-3">
+          <label class="block font-semibold text-slate-700 mb-1">DESCRIPCIÓN</label>
           <input type="text" id="m-de" required class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:border-blue-600 focus:outline-none">
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Precio (PR)</label>
+          <label class="block font-semibold text-slate-700 mb-1">PRECIO</label>
           <input type="text" id="m-pr" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono focus:border-blue-600 focus:outline-none">
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">No. Factura (NF)</label>
+          <label class="block font-semibold text-slate-700 mb-1">NUM_FACTURA</label>
           <input type="text" id="m-nf" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:border-blue-600 focus:outline-none">
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Fecha (FE)</label>
+          <label class="block font-semibold text-slate-700 mb-1">FECHA</label>
           <input type="text" id="m-fe" placeholder="DD/MM/AAAA" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:border-blue-600 focus:outline-none">
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Número de Serie (NS)</label>
+          <label class="block font-semibold text-slate-700 mb-1">NUM_SERIE</label>
           <input type="text" id="m-ns" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono focus:border-blue-600 focus:outline-none">
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Marca (MA)</label>
+          <label class="block font-semibold text-slate-700 mb-1">MARCA</label>
           <input type="text" id="m-ma" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:border-blue-600 focus:outline-none">
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Modelo (MO)</label>
+          <label class="block font-semibold text-slate-700 mb-1">MODELO</label>
           <input type="text" id="m-mo" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:border-blue-600 focus:outline-none">
+        </div>
+        <div class="sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">DIRECCION</label>
+            <input type="text" id="m-dir" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:border-blue-600 focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">AREA</label>
+            <input type="text" id="m-area" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:border-blue-600 focus:outline-none">
+          </div>
+        </div>
+        <div class="sm:col-span-3">
+          <label class="block font-semibold text-slate-700 mb-1">NOMBRE_USUARIO</label>
+          <input type="text" id="m-usr" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:border-blue-600 focus:outline-none">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-semibold text-slate-700 mb-1">FECHA_ACTUALIZACION</label>
+          <input type="text" id="m-fact" placeholder="DD/MM/AAAA" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:border-blue-600 focus:outline-none">
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">ESTATUS</label>
+          <input type="text" id="m-est" placeholder="Ej. ACTIVO / XXX" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:border-blue-600 focus:outline-none">
         </div>
       </div>
 
@@ -559,7 +569,7 @@
 <!-- VISOR AMPLIADO DE FOTOGRAFÍAS (LIGHTBOX) -->
 <div id="photo-lightbox" onclick="closePhotoLightbox()" class="fixed inset-0 bg-slate-950/90 hidden items-center justify-center z-[70] p-4">
   <button type="button" onclick="closePhotoLightbox()" class="absolute top-4 right-4 bg-white/15 hover:bg-white/25 text-white font-bold rounded-full w-10 h-10 flex items-center justify-center text-lg">✕</button>
-  <img id="lightbox-img" referrerpolicy="no-referrer" data-drive-id="" data-fb-step="0" onerror="handlePhotoImgError(this)" onclick="event.stopPropagation()" src="" alt="Fotografía ampliada" class="max-w-full max-h-[88vh] rounded-2xl shadow-2xl object-contain">
+  <img id="lightbox-img" referrerpolicy="no-referrer" data-drive-id="" data-fb-step="0" onerror="window.handlePhotoImgError && window.handlePhotoImgError(this)" onclick="event.stopPropagation()" alt="Fotografía ampliada" class="max-w-full max-h-[88vh] rounded-2xl shadow-2xl object-contain">
 </div>
 
 <!-- MODAL DE GUÍA Y CÓDIGO GOOGLE APPS SCRIPT -->
@@ -646,10 +656,11 @@ function doPost(e) {
   try {
     const payload = JSON.parse(e.postData.contents);
     const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+    const headers = ['ROW_ID', 'ID', 'NUM_INVENTARIO', 'DESCRIPCIÓN', 'ESTADO', 'PRECIO', 'NUM_FACTURA', 'FECHA', 'NUM_SERIE', 'MARCA', 'MODELO', 'DIRECCION', 'AREA', 'NOMBRE_USUARIO', 'FECHA_ACTUALIZACION', 'ESTATUS', 'F1', 'F2', 'F3', 'F4'];
     if (payload.action === 'uploadPhoto') {
       const url = saveBase64ToDrive(payload.dataUrl, payload.fileName || 'BIEN.jpg');
       const rows = sheet.getDataRange().getValues();
-      const slotCol = 10 + (Number(payload.slot) || 1); // F1=col 11, F2=col 12, F3=col 13, F4=col 14
+      const slotCol = 16 + (Number(payload.slot) || 1); // F1=col 17, F2=col 18, F3=col 19, F4=col 20
       for (let i = 1; i < rows.length; i++) {
         if (String(rows[i][0]) === String(payload.recordId)) {
           const oldUrl = String(rows[i][slotCol - 1] || '');
@@ -666,19 +677,28 @@ function doPost(e) {
     if (!Array.isArray(records) || records.length === 0) {
       return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Sin registros' })).setMimeType(ContentService.MimeType.JSON);
     }
-    const headers = ['id', 'NI', 'DE', 'ES', 'PR', 'NF', 'FE', 'NS', 'MA', 'MO', 'F1', 'F2', 'F3', 'F4'];
     const existingRows = sheet.getDataRange().getValues();
+    const existingHeaders = existingRows.length > 0 ? existingRows[0].map(String) : [];
+    const f1Idx = existingHeaders.indexOf('F1');
     const existingPhotoMap = {};
-    for (let i = 1; i < existingRows.length; i++) {
-      existingPhotoMap[String(existingRows[i][0])] = [existingRows[i][10] || '', existingRows[i][11] || '', existingRows[i][12] || '', existingRows[i][13] || ''];
+    if (f1Idx >= 0) {
+      for (let i = 1; i < existingRows.length; i++) {
+        existingPhotoMap[String(existingRows[i][0])] = [
+          existingRows[i][f1Idx] || '',
+          existingRows[i][f1Idx + 1] || '',
+          existingRows[i][f1Idx + 2] || '',
+          existingRows[i][f1Idx + 3] || ''
+        ];
+      }
     }
     let trashedCount = 0;
     const matrix = records.map(r => {
-      const prev = existingPhotoMap[String(r.id)] || ['', '', '', ''];
+      const prev = existingPhotoMap[String(r.ROW_ID || r.id)] || ['', '', '', ''];
+      const invCode = (r.ID ? r.ID + '-' : '') + (r.NUM_INVENTARIO || 'BIEN');
       const resolveField = (val, prevVal, suffix) => {
         if (val === '__KEEP__') return prevVal;
         if (val === '__PENDING__') return '';
-        if (val && typeof val === 'string' && val.startsWith('data:image')) return saveBase64ToDrive(val, (r.NI || 'BIEN') + suffix);
+        if (val && typeof val === 'string' && val.startsWith('data:image')) return saveBase64ToDrive(val, invCode + suffix);
         return val ?? '';
       };
       const f1 = resolveField(r.F1, prev[0], '_1.jpg');
@@ -692,7 +712,25 @@ function doPost(e) {
           if (trashDrivePhotoByUrl(oldUrl)) trashedCount++;
         }
       });
-      return [r.id ?? '', r.NI ?? '', r.DE ?? '', r.ES ?? '', r.PR ?? '', r.NF ?? '', r.FE ?? '', r.NS ?? '', r.MA ?? '', r.MO ?? '', f1, f2, f3, f4];
+      return [
+        r.ROW_ID ?? r.id ?? '',
+        r.ID ?? '',
+        r.NUM_INVENTARIO ?? '',
+        r['DESCRIPCIÓN'] ?? r.DESCRIPCION ?? '',
+        r.ESTADO ?? '',
+        r.PRECIO ?? '',
+        r.NUM_FACTURA ?? '',
+        r.FECHA ?? '',
+        r.NUM_SERIE ?? '',
+        r.MARCA ?? '',
+        r.MODELO ?? '',
+        r.DIRECCION ?? '',
+        r.AREA ?? '',
+        r.NOMBRE_USUARIO ?? '',
+        r.FECHA_ACTUALIZACION ?? '',
+        r.ESTATUS ?? '',
+        f1, f2, f3, f4
+      ];
     });
     sheet.clearContents();
     sheet.appendRow(headers);
@@ -711,6 +749,81 @@ function doPost(e) {
       <li>En <em>Quién tiene acceso</em> asegúrate de tener <strong>Cualquier usuario (Anyone)</strong>.</li>
       <li>Copia la <strong>URL de la aplicación web</strong>, pégala en el cuadro verde de arriba y haz clic en <strong>Conectar</strong>.</li>
     </ol>
+  </div>
+</div>
+
+<!-- MODAL PARA SUBIR / IMPORTAR BASE DE DATOS (EXCEL / CSV) -->
+<div id="import-db-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+  <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-5 shadow-2xl border border-slate-200 space-y-4 text-xs">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <div>
+        <h3 class="text-sm font-bold text-slate-900">📤 Subir Base de Datos (Excel o CSV)</h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">Carga un archivo <code>.xlsx</code>, <code>.xls</code> o <code>.csv</code> con las 15 columnas: <strong>ID, NUM_INVENTARIO, DESCRIPCIÓN, ESTADO, PRECIO, NUM_FACTURA, FECHA, NUM_SERIE, MARCA, MODELO, DIRECCION, AREA, NOMBRE_USUARIO, FECHA_ACTUALIZACION, ESTATUS</strong>.</p>
+      </div>
+      <button type="button" onclick="closeImportModal()" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-2">✕</button>
+    </div>
+
+    <!-- Selector de archivo -->
+    <div class="border-2 border-dashed border-slate-300 rounded-2xl p-5 text-center bg-slate-50/70 space-y-2.5">
+      <label class="inline-flex items-center gap-2 cursor-pointer px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition">
+        <span>📁 Seleccionar archivo Excel o CSV</span>
+        <input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleImportFileSelect(event)">
+      </label>
+      <p id="import-file-name" class="text-[11px] text-slate-500">Ningún archivo seleccionado todavía.</p>
+    </div>
+
+    <!-- Mensaje de error si el archivo no sirve -->
+    <div id="import-error-box" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-3.5 py-2.5 text-xs font-semibold"></div>
+
+    <!-- Opciones y vista previa -->
+    <div id="import-preview-box" class="hidden space-y-3">
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 text-emerald-900 font-semibold" id="import-summary-text">
+        0 registros listos para importar.
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+        <span class="block font-bold text-slate-800">¿Cómo deseas aplicar esta base de datos?</span>
+        <label class="flex items-start gap-2 cursor-pointer">
+          <input type="radio" name="import-mode" value="replace" checked class="mt-0.5">
+          <span><strong>Reemplazar toda la base de datos (Recomendado para carga desde cero):</strong> sustituye por completo el listado actual por el del archivo subido.</span>
+        </label>
+        <label class="flex items-start gap-2 cursor-pointer">
+          <input type="radio" name="import-mode" value="merge" class="mt-0.5">
+          <span><strong>Agregar y actualizar por NUM_INVENTARIO:</strong> actualiza los bienes existentes y agrega los nuevos sin borrar el resto.</span>
+        </label>
+        <label class="flex items-center gap-2 pt-1.5 border-t border-slate-200 cursor-pointer text-slate-700">
+          <input type="checkbox" id="import-keep-photos" checked>
+          <span>Conservar automáticamente las fotos de Google Drive existentes si el <strong>NUM_INVENTARIO</strong> coincide.</span>
+        </label>
+      </div>
+
+      <div>
+        <span class="block text-[11px] font-bold text-slate-600 mb-1.5">Vista previa (primeros 5 registros detectados):</span>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="min-w-full divide-y divide-slate-200 text-[11px]">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="px-2 py-1.5 text-center font-bold">ID</th>
+                <th class="px-2 py-1.5 text-left font-bold">NUM_INVENTARIO</th>
+                <th class="px-2 py-1.5 text-left font-bold">DESCRIPCIÓN</th>
+                <th class="px-2 py-1.5 text-left font-bold">DIRECCION</th>
+                <th class="px-2 py-1.5 text-left font-bold">AREA</th>
+                <th class="px-2 py-1.5 text-left font-bold">NOMBRE_USUARIO</th>
+                <th class="px-2 py-1.5 text-center font-bold">ESTATUS</th>
+              </tr>
+            </thead>
+            <tbody id="import-preview-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+      <button type="button" onclick="closeImportModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancelar</button>
+      <button type="button" id="btn-confirm-import" disabled onclick="confirmImportDatabase()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-bold shadow-sm transition">
+        ☁️ Confirmar y Subir a la Nube
+      </button>
+    </div>
   </div>
 </div>
 
@@ -734,35 +847,374 @@ function doPost(e) {
 </div>
 
 <script>
-// BASE DE DATOS EXACTA DE DEMO_IA (114 REGISTROS, 9 COLUMNAS)
-const BASE_DATA = [{"id": 1, "NI": "33-401001401", "DE": "AIRE ACONDICIONADO", "ES": "B", "PR": "10805.4", "NF": "4C2D", "FE": "45182", "NS": "CLC121H44072303602", "MA": "MIRAGE", "MO": "CLC121H"}, {"id": 2, "NI": "33-191000072", "DE": "ENGARGOLADORA", "ES": "B", "PR": "3536.84", "NF": "725", "FE": "40858", "NS": "00300010285", "MA": "GBC", "MO": "GBASIC"}, {"id": 3, "NI": "33-111000312", "DE": "LIBRERO", "ES": "B", "PR": "6380", "NF": "L4265", "FE": "41425", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "LINEA SELECTA"}, {"id": 4, "NI": "33-111001397", "DE": "LIBRERO DE PISO ABIERTO", "ES": "B", "PR": "8221.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 5, "NI": "33-111001401", "DE": "LIBRERO DE PISO ABIERTO", "ES": "B", "PR": "8221.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 6, "NI": "33-111001406", "DE": "LIBRERO DE PISO CON PUERTAS", "ES": "N", "PR": "10048.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 7, "NI": "33-111001405", "DE": "LIBRERO DE PISO CON PUERTAS", "ES": "N", "PR": "10048.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 8, "NI": "33-111001403", "DE": "LIBRERO DE PISO CON PUERTAS", "ES": "B", "PR": "10048.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 9, "NI": "33-111001400", "DE": "LIBRERO DE PISO ABIERTO", "ES": "B", "PR": "8221.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 10, "NI": "33-111001407", "DE": "MESA", "ES": "N", "PR": "8700", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 11, "NI": "33-XXX", "DE": "ARCHIVERO METALICO NEGRO", "ES": "XXX", "PR": "XXX", "NF": "XXX", "FE": "XXX", "NS": "XXX", "MA": "XXX", "MO": "XXX"}, {"id": 12, "NI": "33-XXX", "DE": "MONITOR", "ES": "XXX", "PR": "XXX", "NF": "XXX", "FE": "XXX", "NS": "XXX", "MA": "XXX", "MO": "XXX"}, {"id": 13, "NI": "33-XXX", "DE": "ENGARGOLADORA", "ES": "XXX", "PR": "XXX", "NF": "XXX", "FE": "XXX", "NS": "XXX", "MA": "XXX", "MO": "XXX"}, {"id": 14, "NI": "33-XXX", "DE": "GUILLOTINA", "ES": "XXX", "PR": "XXX", "NF": "XXX", "FE": "XXX", "NS": "XXX", "MA": "XXX", "MO": "XXX"}, {"id": 15, "NI": "33-111001404", "DE": "LIBRERO DE PISO CON PUERTAS", "ES": "B", "PR": "10048.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 16, "NI": "33-101003808", "DE": "MODULO DE RECEPCION", "ES": "B", "PR": "9978.37", "NF": "988E5", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 17, "NI": "33-12461", "DE": "TELEFONO", "ES": "B", "PR": "4548.74", "NF": "1968", "FE": "40285", "NS": "9LBCE002890", "MA": "PANASONIC", "MO": "KX-NT321X"}, {"id": 18, "NI": "33-401001400", "DE": "AIRE ACONDICIONADO", "ES": "B", "PR": "10805.4", "NF": "4C2D", "FE": "45182", "NS": "CLC121H44072302983", "MA": "MIRAGE", "MO": "CLC121H"}, {"id": 19, "NI": "33-101004413", "DE": "TRITURADORA DE PAPEL", "ES": "N", "PR": "13128.88", "NF": "1505", "FE": "46324", "NS": "C283-ABU2604VA00404", "MA": "BONSAII", "MO": "C283-A"}, {"id": 20, "NI": "33-14241", "DE": "LIBRERO", "ES": "XXX", "PR": "XXX", "NF": "XXX", "FE": "XXX", "NS": "XXX", "MA": "XXX", "MO": "XXX"}, {"id": 21, "NI": "33-111000225", "DE": "LIBRERO", "ES": "B", "PR": "10142.9936", "NF": "Q1459", "FE": "41260", "NS": "SIN SERIE", "MA": "ASTURIAS", "MO": "SIN MODELO"}, {"id": 22, "NI": "33-111000224", "DE": "ESCRITORIO", "ES": "XXX", "PR": "XXX", "NF": "XXX", "FE": "XXX", "NS": "XXX", "MA": "XXX", "MO": "XXX"}, {"id": 23, "NI": "33-101003960", "DE": "IPAD", "ES": "B", "PR": "9222", "NF": "FC32", "FE": "45418", "NS": "J714VYJ72D", "MA": "APPLE", "MO": "SIN MODELO"}, {"id": 24, "NI": "33-101004412", "DE": "TRITURADORA DE PAPEL", "ES": "N", "PR": "13128.88", "NF": "1505", "FE": "46324", "NS": "C283-ABU20604VA00246", "MA": "BONSAII", "MO": "C283-A"}, {"id": 25, "NI": "33-101003810", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "15300.17", "NF": "6A2A", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 26, "NI": "33-101003895", "DE": "IMPRESORA", "ES": "B", "PR": "7890", "NF": "3691", "FE": "45352", "NS": "VNB3K69621", "MA": "HP", "MO": "MFP M182NW"}, {"id": 27, "NI": "33-101003965", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2H9QT3", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 28, "NI": "33-111001402", "DE": "LIBRERO DE PISO CON PUERTAS", "ES": "B", "PR": "10048.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 29, "NI": "33-101003964", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HM6H5", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 30, "NI": "33-151000806", "DE": "LAPTOP", "ES": "M", "PR": "XXX", "NF": "XXX", "FE": "XXX", "NS": "XXX", "MA": "XXX", "MO": "XXX"}, {"id": 31, "NI": "33-151000854", "DE": "COMPUTADORA", "ES": "B", "PR": "15520.48", "NF": "B-1078956", "FE": "42516", "NS": "CPU:GPDL382", "MA": "DELL", "MO": "CPU:3647"}, {"id": 32, "NI": "33-151001155", "DE": "MONITOR", "ES": "B", "PR": "3500", "NF": "9312", "FE": "42982", "NS": "CNK7120TJF", "MA": "HP", "MO": "V244H"}, {"id": 33, "NI": "33-101003823", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "3085", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 34, "NI": "33-101003812", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "F9F6", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 35, "NI": "33-401001403", "DE": "AIRE ACONDICIONADO", "ES": "B", "PR": "15190.2", "NF": "4C2D", "FE": "45182", "NS": "CLF181H44042303598", "MA": "MIRAGE", "MO": "CLF181H"}, {"id": 36, "NI": "33-101003811", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "2726", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 37, "NI": "33-151001616", "DE": "COMPUTADORA", "ES": "B", "PR": "12454.92", "NF": "79435", "FE": "43641", "NS": "8CG851BCB5", "MA": "HP", "MO": "TPC-W049-SF"}, {"id": 38, "NI": "33-101003820", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "6AFC", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 39, "NI": "33-151001620", "DE": "COMPUTADORA", "ES": "B", "PR": "12454.92", "NF": "79435", "FE": "43641", "NS": "8CG851BCC1", "MA": "HP", "MO": "TPC-W049-SF"}, {"id": 40, "NI": "33-111000613", "DE": "CABALLERIZA", "ES": "B", "PR": "4666.66", "NF": "6833", "FE": "38868", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 41, "NI": "33-09691", "DE": "FRIGOBAR", "ES": "B", "PR": "2580", "NF": "14765", "FE": "39209", "NS": "70100911", "MA": "SANYO", "MO": "SR-3770S"}, {"id": 42, "NI": "33-101004411", "DE": "TRITURADORA DE PAPEL", "ES": "N", "PR": "13128.88", "NF": "1505", "FE": "46324", "NS": "C283-ABU2604VA00242", "MA": "BONSAII", "MO": "C283-A"}, {"id": 43, "NI": "33-101003821", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "4CD3", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 44, "NI": "33-151001632", "DE": "COMPUTADORA", "ES": "B", "PR": "16535.01", "NF": "1939", "FE": "43720", "NS": "8CG924165W", "MA": "HP", "MO": "TPC-W049-SF"}, {"id": 45, "NI": "33-151001594", "DE": "COMPUTADORA", "ES": "B", "PR": "12454.92", "NF": "79606", "FE": "43643", "NS": "8CG851BH70", "MA": "HP", "MO": "TPC-W049-SF"}, {"id": 46, "NI": "33-101003817", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "E28C", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 47, "NI": "33-101003971", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HMC8E", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 48, "NI": "33-101003822", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "0FE2", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 49, "NI": "33-101003813", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "3DD9", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 50, "NI": "33-101004232", "DE": "LAPTOP", "ES": "B", "PR": "21799.99", "NF": "7AB6", "FE": "45932", "NS": "789JS64", "MA": "DELL", "MO": "N8JT0"}, {"id": 51, "NI": "33-101003814", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "E988", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 52, "NI": "33-101003826", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "5D1A", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 53, "NI": "33-151001161", "DE": "COMPUTADORA", "ES": "B", "PR": "10750.01", "NF": "9311", "FE": "42982", "NS": "4CE7191N8H", "MA": "HP", "MO": "280 G2"}, {"id": 54, "NI": "33-151001165", "DE": "MONITOR", "ES": "B", "PR": "3500.01", "NF": "9311", "FE": "42982", "NS": "CNK7120THZ", "MA": "HP", "MO": "V244H"}, {"id": 55, "NI": "33-401001402", "DE": "AIRE ACONDICIONADO", "ES": "B", "PR": "15190.2", "NF": "4C2D", "FE": "45182", "NS": "CLF181H44042303527", "MA": "MIRAGE", "MO": "CLF181H"}, {"id": 56, "NI": "33-101003818", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "B912", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 57, "NI": "33-151000556", "DE": "MULTIFUNCIONAL", "ES": "B", "PR": "5499", "NF": "POSE5427386", "FE": "41488", "NS": "CND8F4J04W", "MA": "HEWLETT PACKARD", "MO": "CF145ABGJ"}, {"id": 58, "NI": "33-151000848", "DE": "COMPUTADORA", "ES": "B", "PR": "15520.48", "NF": "B-1078956", "FE": "42516", "NS": "GCZK382", "MA": "DELL", "MO": "CPU:3647"}, {"id": 59, "NI": "33-111001399", "DE": "LIBRERO DE PISO ABIERTO", "ES": "B", "PR": "8221.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 60, "NI": "33-101003958", "DE": "IMPRESORA", "ES": "B", "PR": "9918", "NF": "FC32", "FE": "45418", "NS": "WKHK011446", "MA": "EPSON", "MO": "EPSON WF-100"}, {"id": 61, "NI": "33-101003957", "DE": "IMPRESORA", "ES": "B", "PR": "9918", "NF": "FC32", "FE": "45418", "NS": "WKHK011472", "MA": "EPSON", "MO": "EPSON WF-100"}, {"id": 62, "NI": "33-101003959", "DE": "IMPRESORA", "ES": "B", "PR": "9918", "NF": "FC32", "FE": "45418", "NS": "WKHK011536", "MA": "EPSON", "MO": "EPSON WF-100"}, {"id": 63, "NI": "33-101003816", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "1CD8", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 64, "NI": "33-101003815", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "4F7F", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 65, "NI": "33-101003825", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "10FB", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 66, "NI": "33-101003824", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "4DD2", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 67, "NI": "33-101003967", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2H9NH4", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 68, "NI": "33-101003963", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HN094", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 69, "NI": "33-101003973", "DE": "COMPUTADORA", "ES": "M", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HM6L5", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 70, "NI": "33-301001190", "DE": "PROYECTOR", "ES": "N", "PR": "14942.06", "NF": "5541", "FE": "46268", "NS": "5TW439FL501708N", "MA": "SAMSUNG", "MO": "SP-LFF3CLAX"}, {"id": 71, "NI": "33-191000018", "DE": "VENTILADOR", "ES": "B", "PR": "1581.9268", "NF": "498", "FE": "40686", "NS": "SIN SERIE", "MA": "LASKO", "MO": "4820M"}, {"id": 72, "NI": "33-201000624", "DE": "AUTOMOVIL", "ES": "N", "PR": "388971FGGH", "NF": "FAU30384", "FE": "45342", "NS": "3N1CN8AE9RL868976", "MA": "NISSAN", "MO": "2024"}, {"id": 73, "NI": "33-411000124", "DE": "CAMIONETA", "ES": "B", "PR": "143808", "NF": "5949 V", "FE": "39685", "NS": "3N6DD25T19K017767", "MA": "NISSAN", "MO": "2009"}, {"id": 74, "NI": "33-101004234", "DE": "LAPTOP", "ES": "N", "PR": "21799.99", "NF": "7AB6", "FE": "45932", "NS": "JN3JS64", "MA": "DELL", "MO": "N8JT0"}, {"id": 75, "NI": "33-101003966", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2H9HX9", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 76, "NI": "33-101003970", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2H9HYV", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 77, "NI": "33-101003975", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HM6HS", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 78, "NI": "33-101003916", "DE": "MESA", "ES": "B", "PR": "XXX", "NF": "FE51", "FE": "45352", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 79, "NI": "33-101003914", "DE": "ESCRITORIO", "ES": "B", "PR": "13304.5", "NF": "FE51", "FE": "45352", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 80, "NI": "33-101003917", "DE": "LIBRERO", "ES": "B", "PR": "13135.38", "NF": "FE51", "FE": "45352", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 81, "NI": "33-07400", "DE": "IMPRESORA", "ES": "B", "PR": "6867.8", "NF": "11953", "FE": "38342", "NS": "CNBC4B00RX", "MA": "HEWLETT PACKARD", "MO": "BOISB-0402-00"}, {"id": 82, "NI": "33-101003918", "DE": "LIBRERO", "ES": "B", "PR": "13135.38", "NF": "FE51", "FE": "45352", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 83, "NI": "33-101003919", "DE": "LIBRERO", "ES": "B", "PR": "13135.38", "NF": "FE51", "FE": "45352", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 84, "NI": "33-101003915", "DE": "LIBRERO", "ES": "B", "PR": "13135.38", "NF": "FE51", "FE": "45352", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 85, "NI": "33-151001621", "DE": "COMPUTADORA", "ES": "B", "PR": "12454.92", "NF": "79435", "FE": "43641", "NS": "8CG851BCCM", "MA": "HP", "MO": "TPC-W049-SF"}, {"id": 86, "NI": "33-09622", "DE": "ARCHIVERO", "ES": "B", "PR": "3645.5", "NF": "4118", "FE": "39205", "NS": "SIN SERIE", "MA": "LA PIEDAD", "MO": "SIN MODELO"}, {"id": 87, "NI": "33-11759", "DE": "ESTANTE", "ES": "B", "PR": "2938.25", "NF": "5420", "FE": "39804", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 88, "NI": "33-09621", "DE": "ARCHIVERO", "ES": "B", "PR": "3645.5", "NF": "4118", "FE": "39205", "NS": "SIN SERIE", "MA": "LA PIEDAD", "MO": "SIN MODELO"}, {"id": 89, "NI": "33-00320", "DE": "ARCHIVERO", "ES": "B", "PR": "2415", "NF": "1703", "FE": "35951", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 90, "NI": "33-02870", "DE": "ARCHIVERO", "ES": "M", "PR": "2290", "NF": "30387", "FE": "36642", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 91, "NI": "33-12460", "DE": "TELEFONO", "ES": "B", "PR": "4548.74", "NF": "1968", "FE": "40285", "NS": "9LBCE002912", "MA": "PANASONIC", "MO": "KX-NT321X"}, {"id": 92, "NI": "33-04981", "DE": "ARCHIVERO", "ES": "B", "PR": "2380.5", "NF": "3501", "FE": "37441", "NS": "SIN SERIE", "MA": "OR-ULTRA", "MO": "SIN MODELO"}, {"id": 93, "NI": "33-101003962", "DE": "IPAD", "ES": "B", "PR": "9222", "NF": "FC32", "FE": "45418", "NS": "L9266VM73H", "MA": "APPLE", "MO": "SIN MODELO"}, {"id": 94, "NI": "33-11047", "DE": "CAMARA DIGITAL", "ES": "B", "PR": "3144", "NF": "1512", "FE": "39705", "NS": "8427262", "MA": "SONY", "MO": "DSC-W120"}, {"id": 95, "NI": "33-101003907", "DE": "TELEFONO", "ES": "B", "PR": "35100", "NF": "6178", "FE": "45359", "NS": "HLHQ9KWYT7", "MA": "APPLE", "MO": "IPHONE 15"}, {"id": 96, "NI": "33-151001823", "DE": "LAPTOP", "ES": "B", "PR": "16820", "NF": "A31613", "FE": "44351", "NS": "5HY0MB3", "MA": "DELL", "MO": "P132G"}, {"id": 97, "NI": "33-101003819", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "14082.47", "NF": "BB7D", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 98, "NI": "33-101003809", "DE": "MODULO SECRETARIAL", "ES": "B", "PR": "15300.17", "NF": "25B5", "FE": "45177", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 99, "NI": "33-04044", "DE": "ARCHIVERO", "ES": "B", "PR": "1800", "NF": "3251", "FE": "37148", "NS": "SIN SERIE", "MA": "MASTER", "MO": "SIN MODELO"}, {"id": 100, "NI": "33-07262", "DE": "ARCHIVERO", "ES": "B", "PR": "3450", "NF": "4592", "FE": "38567", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 101, "NI": "33-111000224", "DE": "ESCRITORIO", "ES": "B", "PR": "20950.992", "NF": "Q1459", "FE": "41260", "NS": "SIN SERIE", "MA": "ASTURIAS", "MO": "SIN MODELO"}, {"id": 102, "NI": "33-111000226", "DE": "LIBRERO", "ES": "B", "PR": "6986.0188", "NF": "Q1459", "FE": "41260", "NS": "SIN SERIE", "MA": "ASTURIAS", "MO": "SIN MODELO"}, {"id": 103, "NI": "33-111001398", "DE": "LIBRERO DE PISO ABIERTO", "ES": "B", "PR": "8221.5", "NF": "BF3EDB053881", "FE": "44926", "NS": "SIN SERIE", "MA": "SIN MARCA", "MO": "SIN MODELO"}, {"id": 104, "NI": "33-101003968", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HAA7E", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 105, "NI": "33-101003974", "DE": "COMPUTADORA", "ES": "N", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HM6KP", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 106, "NI": "33-151001619", "DE": "COMPUTADORA", "ES": "B", "PR": "12454.92", "NF": "79435", "FE": "43641", "NS": "8CG851BCC6", "MA": "HP", "MO": "TPC-W049-SF"}, {"id": 107, "NI": "33-101003976", "DE": "COMPUTADORA", "ES": "N", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HN09H", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 108, "NI": "33-101003972", "DE": "COMPUTADORA", "ES": "B", "PR": "19336.63", "NF": "733F", "FE": "45418", "NS": "MP2HMEHE", "MA": "LENOVO", "MO": "IDEA GAMING 3"}, {"id": 109, "NI": "33-101003961", "DE": "IPAD", "ES": "B", "PR": "9222", "NF": "FC32", "FE": "45418", "NS": "GC2P9RC9H0", "MA": "APPLE", "MO": "SIN MODELO"}, {"id": 110, "NI": "33-101004233", "DE": "LAPTOP", "ES": "N", "PR": "21799.99", "NF": "7AB6", "FE": "45932", "NS": "BNMJS64", "MA": "DELL", "MO": "N8JT0"}, {"id": 111, "NI": "33-151000806", "DE": "LAPTOP", "ES": "B", "PR": "8012.24", "NF": "1078325", "FE": "42516", "NS": "5CG54335JX", "MA": "HEWLETT PACKARD", "MO": "240 G4"}, {"id": 112, "NI": "33-201000626", "DE": "AUTOMOVIL", "ES": "N", "PR": "268191", "NF": "FAU30386", "FE": "45342", "NS": "3N1CK3CE2RL203300", "MA": "NISSAN", "MO": "2024"}, {"id": 113, "NI": "33-201000662", "DE": "CAMIONETA", "ES": "N", "PR": "441504", "NF": "731C", "FE": "46172", "NS": "9BD2B1HATTB1F5194", "MA": "RAM", "MO": "RAM 700 2026"}, {"id": 114, "NI": "33-201000663", "DE": "CAMIONETA", "ES": "N", "PR": "441504", "NF": "1DDF", "FE": "46172", "NS": "9BD281HA4TYBJ6040", "MA": "RAM", "MO": "RAM 700 2026"}];
+// BASE DE DATOS INICIAL DE REFERENCIA (MIGRADA A 15 COLUMNAS)
+const BASE_DATA = [
+  { id: 1, ID_DEP: '33', NUM_INVENTARIO: '401001401', DESCRIPCION: 'AIRE ACONDICIONADO', ESTADO: 'B', PRECIO: '$ 10,805', NUM_FACTURA: '4C2D', FECHA: '13/09/2023', NUM_SERIE: 'CLC121H44072303602', MARCA: 'MIRAGE', MODELO: 'CLC121H', DIRECCION: 'CONTRALORIA MUNICIPAL', AREA: 'CONTRALORIA MUNICIPAL', NOMBRE_USUARIO: 'HUMBERTO CARRILLO ESPINOZA', FECHA_ACTUALIZACION: '23/06/2026', ESTATUS: 'XXX', F1: '', F2: '', F3: '', F4: '' },
+  { id: 2, ID_DEP: '33', NUM_INVENTARIO: '191000072', DESCRIPCION: 'ENGARGOLADORA', ESTADO: 'B', PRECIO: '$ 3,537', NUM_FACTURA: '725', FECHA: '11/11/2011', NUM_SERIE: '00300010285', MARCA: 'GBC', MODELO: 'GBASIC', DIRECCION: 'CONTRALORIA MUNICIPAL', AREA: 'CONTRALORIA MUNICIPAL', NOMBRE_USUARIO: 'KARLA DANIELA RAMIREZ GARCIA', FECHA_ACTUALIZACION: '23/06/2026', ESTATUS: 'XXX', F1: '', F2: '', F3: '', F4: '' },
+  { id: 3, ID_DEP: '33', NUM_INVENTARIO: '111000312', DESCRIPCION: 'LIBRERO', ESTADO: 'B', PRECIO: '$ 6,380', NUM_FACTURA: 'L4265', FECHA: '31/05/2013', NUM_SERIE: 'SIN SERIE', MARCA: 'SIN MARCA', MODELO: 'LINEA SELECTA', DIRECCION: 'CONTRALORIA MUNICIPAL', AREA: 'JEFATURA JURIDICA', NOMBRE_USUARIO: 'LUIS HUMBERTO HERNANDEZ RUIZ', FECHA_ACTUALIZACION: '23/06/2026', ESTATUS: 'XXX', F1: '', F2: '', F3: '', F4: '' },
+  { id: 4, ID_DEP: '33', NUM_INVENTARIO: '111001397', DESCRIPCION: 'LIBRERO DE PISO ABIERTO', ESTADO: 'B', PRECIO: '$ 8,222', NUM_FACTURA: 'BF3EDB053881', FECHA: '31/12/2022', NUM_SERIE: 'SIN SERIE', MARCA: 'SIN MARCA', MODELO: 'SIN MODELO', DIRECCION: 'CONTRALORIA MUNICIPAL', AREA: 'CONTRALORIA MUNICIPAL', NOMBRE_USUARIO: 'LUIS HUMBERTO HERNANDEZ RUIZ', FECHA_ACTUALIZACION: '23/06/2026', ESTATUS: 'XXX', F1: '', F2: '', F3: '', F4: '' }
+];
 
-const STORE_KEY = 'demo_ia_exact_v2';
+const STORE_KEY = 'sma_inventario_v3_15cols';
 const URL_KEY = 'demo_ia_base_url_v5';
 const MODE_KEY = 'demo_ia_qr_mode_v2';
-const AUTH_KEY = 'demo_ia_admin_auth_v1';
 const SHIELD_KEY = 'demo_ia_custom_shield_v1';
 const GSHEET_KEY = 'demo_ia_gsheet_webhook_v1';
-const ADMIN_PASS = '12345';
 
 const DEFAULT_PUBLIC_URL = 'https://ludusteamx.github.io/inventario-sma';
 const DEFAULT_GSHEET_URL = 'https://script.google.com/macros/s/AKfycbxdyu0TeSt4KDlcyThvlYlY_HZX_NY1nZd0T7x4yfQGxfj7XcL9Rn_mJWmqX1IwlcG4Bg/exec';
 
-let rowsData = JSON.parse(localStorage.getItem(STORE_KEY)) || BASE_DATA;
-let basePublicUrl = localStorage.getItem(URL_KEY) || DEFAULT_PUBLIC_URL;
-let gsheetWebhookUrl = DEFAULT_GSHEET_URL;
-try { localStorage.setItem(GSHEET_KEY, DEFAULT_GSHEET_URL); } catch (_) {}
+function formatFullInventoryCode(rec) {
+  if (!rec) return '—';
+  const idDep = String(rec.ID_DEP || '').trim();
+  const numInv = String(rec.NUM_INVENTARIO || '').trim();
+  if (idDep && numInv) {
+    return numInv.startsWith(idDep + '-') ? numInv : `${idDep}-${numInv}`;
+  }
+  return numInv || idDep || '—';
+}
+
+function normalizeRecordObject(r, fallbackId = 1) {
+  const clean = {};
+  Object.keys(r || {}).forEach(k => {
+    const mapped = normalizeImportHeader(k);
+    if (mapped && (clean[mapped] === undefined || clean[mapped] === '')) {
+      clean[mapped] = r[k];
+    }
+  });
+
+  const rawNi = String(clean.NUM_INVENTARIO ?? r.NUM_INVENTARIO ?? r.NI ?? '').trim();
+  let idDep = String(clean.ID_DEP ?? r.ID_DEP ?? r.ID ?? '').trim();
+  let numInv = rawNi;
+  if (!idDep && rawNi.includes('-')) {
+    const parts = rawNi.split('-');
+    if (parts[0] && /^\d+$/.test(parts[0])) {
+      idDep = parts[0];
+      numInv = parts.slice(1).join('-');
+    }
+  }
+  const parsedRowId = Number(clean.ROW_ID ?? r.ROW_ID ?? r.id);
+  return {
+    id: (Number.isFinite(parsedRowId) && parsedRowId > 0) ? parsedRowId : fallbackId,
+    ID_DEP: idDep,
+    NUM_INVENTARIO: numInv,
+    DESCRIPCION: String(clean.DESCRIPCION ?? r['DESCRIPCIÓN'] ?? r.DESCRIPCION ?? r.DE ?? '').trim(),
+    ESTADO: String(clean.ESTADO ?? r.ESTADO ?? r.ES ?? '').trim(),
+    PRECIO: String(clean.PRECIO ?? r.PRECIO ?? r.PR ?? '').trim(),
+    NUM_FACTURA: String(clean.NUM_FACTURA ?? r.NUM_FACTURA ?? r.NF ?? '').trim(),
+    FECHA: formatDisplayDate(clean.FECHA ?? r.FECHA ?? r.FE ?? ''),
+    NUM_SERIE: String(clean.NUM_SERIE ?? r.NUM_SERIE ?? r.NS ?? '').trim(),
+    MARCA: String(clean.MARCA ?? r.MARCA ?? r.MA ?? '').trim(),
+    MODELO: String(clean.MODELO ?? r.MODELO ?? r.MO ?? '').trim(),
+    DIRECCION: String(clean.DIRECCION ?? r.DIRECCION ?? '').trim(),
+    AREA: String(clean.AREA ?? r.AREA ?? '').trim(),
+    NOMBRE_USUARIO: String(clean.NOMBRE_USUARIO ?? r.NOMBRE_USUARIO ?? '').trim(),
+    FECHA_ACTUALIZACION: formatDisplayDate(clean.FECHA_ACTUALIZACION ?? r.FECHA_ACTUALIZACION ?? ''),
+    ESTATUS: String(clean.ESTATUS ?? r.ESTATUS ?? '').trim(),
+    F1: normalizePhotoUrl(clean.F1 ?? r.F1),
+    F2: normalizePhotoUrl(clean.F2 ?? r.F2),
+    F3: normalizePhotoUrl(clean.F3 ?? r.F3),
+    F4: normalizePhotoUrl(clean.F4 ?? r.F4)
+  };
+}
+
+let rowsData = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (Array.isArray(saved) && saved.length > 0) {
+      return saved.map((r, i) => normalizeRecordObject(r, i + 1));
+    }
+  } catch (_) {}
+  return BASE_DATA.map((r, i) => normalizeRecordObject(r, i + 1));
+})();
+
+let currentId = rowsData[0]?.id || 1;
 let qrMode = localStorage.getItem(MODE_KEY) || 'url';
-let isAdminAuthenticated = sessionStorage.getItem(AUTH_KEY) === 'true';
-let currentId = 1;
-let html5QrScanner = null;
-let selectedLabelIds = new Set();
+let basePublicUrl = localStorage.getItem(URL_KEY) || DEFAULT_PUBLIC_URL;
 let customShieldDataUrl = localStorage.getItem(SHIELD_KEY) || null;
+let gsheetWebhookUrl = localStorage.getItem(GSHEET_KEY) || DEFAULT_GSHEET_URL;
+let selectedLabelIds = new Set();
+let html5QrScanner = null;
 let currentFormPhotos = [];
 let replacingPhotoIndex = -1;
 let livePhotoStream = null;
 let livePhotoFacingMode = 'environment';
 let isSavingCloud = false;
+let pendingImportRows = [];
+
+function openImportModal() {
+  pendingImportRows = [];
+  const modal = document.getElementById('import-db-modal');
+  const fileInp = document.getElementById('import-file-input');
+  const fileName = document.getElementById('import-file-name');
+  const errBox = document.getElementById('import-error-box');
+  const prevBox = document.getElementById('import-preview-box');
+  const confirmBtn = document.getElementById('btn-confirm-import');
+
+  if (fileInp) fileInp.value = '';
+  if (fileName) fileName.textContent = 'Ningún archivo seleccionado todavía.';
+  if (errBox) { errBox.textContent = ''; errBox.classList.add('hidden'); }
+  if (prevBox) prevBox.classList.add('hidden');
+  if (confirmBtn) confirmBtn.disabled = true;
+
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+}
+
+function closeImportModal() {
+  const modal = document.getElementById('import-db-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+}
+
+function normalizeImportHeader(rawKey) {
+  const k = String(rawKey || '')
+    .trim()
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Z0-9]/g, '');
+
+  const map = {
+    ROWID: 'ROW_ID',
+    ID: 'ID_DEP', IDDEP: 'ID_DEP', IDDEPENDENCIA: 'ID_DEP',
+    NUMINVENTARIO: 'NUM_INVENTARIO', NI: 'NUM_INVENTARIO', NOINVENTARIO: 'NUM_INVENTARIO', NUMERODEINVENTARIO: 'NUM_INVENTARIO', INVENTARIO: 'NUM_INVENTARIO', CLAVE: 'NUM_INVENTARIO',
+    DESCRIPCION: 'DESCRIPCION', DE: 'DESCRIPCION', BIEN: 'DESCRIPCION', NOMBRE: 'DESCRIPCION', CONCEPTO: 'DESCRIPCION',
+    ESTADO: 'ESTADO', ES: 'ESTADO',
+    PRECIO: 'PRECIO', PR: 'PRECIO', COSTO: 'PRECIO', VALOR: 'PRECIO', IMPORTE: 'PRECIO',
+    NUMFACTURA: 'NUM_FACTURA', NF: 'NUM_FACTURA', FACTURA: 'NUM_FACTURA', NOFACTURA: 'NUM_FACTURA', NUMERODEFACTURA: 'NUM_FACTURA',
+    FECHA: 'FECHA', FE: 'FECHA', FECHACOMPRA: 'FECHA', FECHAALTA: 'FECHA',
+    NUMSERIE: 'NUM_SERIE', NS: 'NUM_SERIE', SERIE: 'NUM_SERIE', NOSERIE: 'NUM_SERIE', NUMERODESERIE: 'NUM_SERIE',
+    MARCA: 'MARCA', MA: 'MARCA',
+    MODELO: 'MODELO', MO: 'MODELO',
+    DIRECCION: 'DIRECCION',
+    AREA: 'AREA',
+    NOMBREUSUARIO: 'NOMBRE_USUARIO', USUARIO: 'NOMBRE_USUARIO', RESGUARDANTE: 'NOMBRE_USUARIO',
+    FECHAACTUALIZACION: 'FECHA_ACTUALIZACION', ACTUALIZACION: 'FECHA_ACTUALIZACION',
+    ESTATUS: 'ESTATUS',
+    F1: 'F1', FOTO1: 'F1',
+    F2: 'F2', FOTO2: 'F2',
+    F3: 'F3', FOTO3: 'F3',
+    F4: 'F4', FOTO4: 'F4'
+  };
+  return map[k] || '';
+}
+
+function handleImportFileSelect(event) {
+  const file = event.target.files && event.target.files[0];
+  const fileNameEl = document.getElementById('import-file-name');
+  const errBox = document.getElementById('import-error-box');
+  const prevBox = document.getElementById('import-preview-box');
+  const summaryEl = document.getElementById('import-summary-text');
+  const tbody = document.getElementById('import-preview-tbody');
+  const confirmBtn = document.getElementById('btn-confirm-import');
+
+  pendingImportRows = [];
+  if (errBox) { errBox.textContent = ''; errBox.classList.add('hidden'); }
+  if (prevBox) prevBox.classList.add('hidden');
+  if (confirmBtn) confirmBtn.disabled = true;
+
+  if (!file) return;
+  if (fileNameEl) fileNameEl.textContent = `Archivo seleccionado: ${file.name}`;
+
+  if (typeof XLSX === 'undefined') {
+    if (errBox) {
+      errBox.textContent = 'No se pudo cargar la librería de Excel (revisa tu conexión a internet).';
+      errBox.classList.remove('hidden');
+    }
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = new Uint8Array(ev.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '', raw: false });
+
+      if (!rawRows || !rawRows.length) {
+        throw new Error('El archivo está vacío o no contiene filas con datos.');
+      }
+
+      const parsed = rawRows.map(raw => {
+        const rec = {
+          ID_DEP: '', NUM_INVENTARIO: '', DESCRIPCION: '', ESTADO: '', PRECIO: '',
+          NUM_FACTURA: '', FECHA: '', NUM_SERIE: '', MARCA: '', MODELO: '',
+          DIRECCION: '', AREA: '', NOMBRE_USUARIO: '', FECHA_ACTUALIZACION: '', ESTATUS: '',
+          F1: '', F2: '', F3: '', F4: ''
+        };
+        Object.keys(raw).forEach(col => {
+          const mapped = normalizeImportHeader(col);
+          if (mapped && mapped !== 'ROW_ID') {
+            const val = raw[col];
+            rec[mapped] = (mapped === 'FECHA' || mapped === 'FECHA_ACTUALIZACION')
+              ? formatDisplayDate(val)
+              : String(val ?? '').trim();
+          }
+        });
+        return rec;
+      }).filter(r => r.NUM_INVENTARIO || r.DESCRIPCION);
+
+      if (!parsed.length) {
+        throw new Error('No se detectaron columnas válidas (asegúrate de incluir encabezados como NUM_INVENTARIO y DESCRIPCIÓN).');
+      }
+
+      pendingImportRows = parsed;
+      if (summaryEl) {
+        summaryEl.textContent = `✓ Se detectaron ${parsed.length} registro(s) listos para subir desde "${file.name}".`;
+      }
+      if (tbody) {
+        tbody.innerHTML = parsed.slice(0, 5).map(r => `
+          <tr>
+            <td class="px-2 py-1.5 text-center font-mono font-bold text-rose-700">${r.ID_DEP || '—'}</td>
+            <td class="px-2 py-1.5 font-mono font-bold text-slate-900 whitespace-nowrap">${r.NUM_INVENTARIO || '—'}</td>
+            <td class="px-2 py-1.5 text-slate-800">${r.DESCRIPCION || '—'}</td>
+            <td class="px-2 py-1.5 text-slate-700">${r.DIRECCION || '—'}</td>
+            <td class="px-2 py-1.5 text-slate-700">${r.AREA || '—'}</td>
+            <td class="px-2 py-1.5 text-slate-700">${r.NOMBRE_USUARIO || '—'}</td>
+            <td class="px-2 py-1.5 text-center font-bold">${r.ESTATUS || '—'}</td>
+          </tr>
+        `).join('');
+      }
+      if (prevBox) prevBox.classList.remove('hidden');
+      if (confirmBtn) confirmBtn.disabled = false;
+    } catch (err) {
+      if (errBox) {
+        errBox.textContent = 'Error al leer el archivo: ' + (err.message || 'Formato no compatible.');
+        errBox.classList.remove('hidden');
+      }
+    }
+  };
+  reader.onerror = () => {
+    if (errBox) {
+      errBox.textContent = 'No se pudo leer el archivo seleccionado.';
+      errBox.classList.remove('hidden');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+async function confirmImportDatabase() {
+  if (!pendingImportRows.length || isSavingCloud) return;
+
+  const modeEl = document.querySelector('input[name="import-mode"]:checked');
+  const mode = modeEl ? modeEl.value : 'replace';
+  const keepPhotos = document.getElementById('import-keep-photos')?.checked !== false;
+
+  const makeKey = rec => String(rec.NUM_INVENTARIO || '').trim().toUpperCase();
+
+  // Mapa de fotos actuales por NUM_INVENTARIO para conservar imágenes de Google Drive
+  const existingPhotosByKey = new Map();
+  rowsData.forEach(r => {
+    const key = makeKey(r);
+    if (key && key !== 'XXX' && key !== '33-XXX' && !existingPhotosByKey.has(key)) {
+      const photos = [r.F1 || '', r.F2 || '', r.F3 || '', r.F4 || ''];
+      if (photos.some(Boolean)) existingPhotosByKey.set(key, photos);
+    }
+  });
+
+  if (mode === 'replace') {
+    rowsData = pendingImportRows.map((item, idx) => {
+      const key = makeKey(item);
+      const prevPhotos = keepPhotos ? existingPhotosByKey.get(key) : null;
+      return {
+        id: idx + 1,
+        ID_DEP: item.ID_DEP,
+        NUM_INVENTARIO: item.NUM_INVENTARIO,
+        DESCRIPCION: item.DESCRIPCION,
+        ESTADO: item.ESTADO,
+        PRECIO: item.PRECIO,
+        NUM_FACTURA: item.NUM_FACTURA,
+        FECHA: formatDisplayDate(item.FECHA),
+        NUM_SERIE: item.NUM_SERIE,
+        MARCA: item.MARCA,
+        MODELO: item.MODELO,
+        DIRECCION: item.DIRECCION,
+        AREA: item.AREA,
+        NOMBRE_USUARIO: item.NOMBRE_USUARIO,
+        FECHA_ACTUALIZACION: formatDisplayDate(item.FECHA_ACTUALIZACION),
+        ESTATUS: item.ESTATUS,
+        F1: item.F1 || (prevPhotos ? prevPhotos[0] : ''),
+        F2: item.F2 || (prevPhotos ? prevPhotos[1] : ''),
+        F3: item.F3 || (prevPhotos ? prevPhotos[2] : ''),
+        F4: item.F4 || (prevPhotos ? prevPhotos[3] : '')
+      };
+    });
+  } else {
+    let nextId = rowsData.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0) + 1;
+    pendingImportRows.forEach(item => {
+      const key = makeKey(item);
+      const existingIdx = (key && key !== 'XXX' && key !== '33-XXX')
+        ? rowsData.findIndex(r => makeKey(r) === key)
+        : -1;
+
+      if (existingIdx >= 0) {
+        const cur = rowsData[existingIdx];
+        rowsData[existingIdx] = {
+          ...cur,
+          ID_DEP: item.ID_DEP !== '' ? item.ID_DEP : cur.ID_DEP,
+          NUM_INVENTARIO: item.NUM_INVENTARIO || cur.NUM_INVENTARIO,
+          DESCRIPCION: item.DESCRIPCION || cur.DESCRIPCION,
+          ESTADO: item.ESTADO !== '' ? item.ESTADO : cur.ESTADO,
+          PRECIO: item.PRECIO !== '' ? item.PRECIO : cur.PRECIO,
+          NUM_FACTURA: item.NUM_FACTURA !== '' ? item.NUM_FACTURA : cur.NUM_FACTURA,
+          FECHA: item.FECHA !== '' ? formatDisplayDate(item.FECHA) : cur.FECHA,
+          NUM_SERIE: item.NUM_SERIE !== '' ? item.NUM_SERIE : cur.NUM_SERIE,
+          MARCA: item.MARCA !== '' ? item.MARCA : cur.MARCA,
+          MODELO: item.MODELO !== '' ? item.MODELO : cur.MODELO,
+          DIRECCION: item.DIRECCION !== '' ? item.DIRECCION : cur.DIRECCION,
+          AREA: item.AREA !== '' ? item.AREA : cur.AREA,
+          NOMBRE_USUARIO: item.NOMBRE_USUARIO !== '' ? item.NOMBRE_USUARIO : cur.NOMBRE_USUARIO,
+          FECHA_ACTUALIZACION: item.FECHA_ACTUALIZACION !== '' ? formatDisplayDate(item.FECHA_ACTUALIZACION) : cur.FECHA_ACTUALIZACION,
+          ESTATUS: item.ESTATUS !== '' ? item.ESTATUS : cur.ESTATUS,
+          F1: item.F1 || (keepPhotos ? (cur.F1 || '') : ''),
+          F2: item.F2 || (keepPhotos ? (cur.F2 || '') : ''),
+          F3: item.F3 || (keepPhotos ? (cur.F3 || '') : ''),
+          F4: item.F4 || (keepPhotos ? (cur.F4 || '') : '')
+        };
+      } else {
+        rowsData.push({
+          id: nextId++,
+          ID_DEP: item.ID_DEP,
+          NUM_INVENTARIO: item.NUM_INVENTARIO,
+          DESCRIPCION: item.DESCRIPCION,
+          ESTADO: item.ESTADO,
+          PRECIO: item.PRECIO,
+          NUM_FACTURA: item.NUM_FACTURA,
+          FECHA: formatDisplayDate(item.FECHA),
+          NUM_SERIE: item.NUM_SERIE,
+          MARCA: item.MARCA,
+          MODELO: item.MODELO,
+          DIRECCION: item.DIRECCION,
+          AREA: item.AREA,
+          NOMBRE_USUARIO: item.NOMBRE_USUARIO,
+          FECHA_ACTUALIZACION: formatDisplayDate(item.FECHA_ACTUALIZACION),
+          ESTATUS: item.ESTATUS,
+          F1: item.F1 || '',
+          F2: item.F2 || '',
+          F3: item.F3 || '',
+          F4: item.F4 || ''
+        });
+      }
+    });
+  }
+
+  selectedLabelIds.clear();
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(rowsData)); } catch (_) {}
+
+  closeImportModal();
+  if (rowsData[0]) selectRecord(rowsData[0].id);
+  renderTable();
+  renderLabelSelector();
+  renderBatchPreview();
+
+  await pushToGoogleSheets(true);
+}
 
 // =========================================================================
 // AVISO BLOQUEANTE DE GUARDADO / SUBIDA DE FOTOS
@@ -839,77 +1291,6 @@ function closeUploadBlockingModal() {
   if (modal) {
     modal.classList.add('hidden');
     modal.classList.remove('flex');
-  }
-}
-
-// =========================================================================
-// AUTENTICACIÓN DE ENCARGADO DE INVENTARIOS
-// =========================================================================
-function openAuthModal() {
-  const modal = document.getElementById('auth-modal');
-  const inp = document.getElementById('admin-pass-input');
-  const err = document.getElementById('auth-error');
-  if (err) err.classList.add('hidden');
-  if (inp) inp.value = '';
-  if (modal) {
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-  }
-  setTimeout(() => inp && inp.focus(), 50);
-}
-
-function closeAuthModal() {
-  const modal = document.getElementById('auth-modal');
-  if (modal) {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-  }
-}
-
-function verifyAdminPassword(event) {
-  event.preventDefault();
-  const inp = document.getElementById('admin-pass-input');
-  const err = document.getElementById('auth-error');
-  if (inp && inp.value === ADMIN_PASS) {
-    isAdminAuthenticated = true;
-    try { sessionStorage.setItem(AUTH_KEY, 'true'); } catch (_) {}
-    closeAuthModal();
-    applyRoleUI();
-    switchView('admin');
-  } else if (err) {
-    err.classList.remove('hidden');
-  }
-}
-
-function logoutAdmin() {
-  isAdminAuthenticated = false;
-  try { sessionStorage.removeItem(AUTH_KEY); } catch (_) {}
-  applyRoleUI();
-  switchView('mobile');
-}
-
-function applyRoleUI() {
-  const pubNav = document.getElementById('public-nav');
-  const admNav = document.getElementById('admin-nav');
-  const sub = document.getElementById('header-subtitle');
-  const mobActions = document.getElementById('mob-admin-actions');
-
-  if (isAdminAuthenticated) {
-    if (pubNav) pubNav.classList.add('hidden');
-    if (admNav) {
-      admNav.classList.remove('hidden');
-      admNav.classList.add('flex');
-    }
-    if (sub) sub.textContent = 'Control de inventario elaborado por LUDUSTEAM';
-    if (mobActions) mobActions.classList.remove('hidden');
-  } else {
-    if (pubNav) pubNav.classList.remove('hidden');
-    if (admNav) {
-      admNav.classList.add('hidden');
-      admNav.classList.remove('flex');
-    }
-    if (sub) sub.textContent = 'Consulta pública de ficha técnica';
-    if (mobActions) mobActions.classList.add('hidden');
   }
 }
 
@@ -994,6 +1375,8 @@ function openPhotoLightbox(src) {
 
 function closePhotoLightbox() {
   const box = document.getElementById('photo-lightbox');
+  const img = document.getElementById('lightbox-img');
+  if (img) img.removeAttribute('src');
   if (box) {
     box.classList.add('hidden');
     box.classList.remove('flex');
@@ -1292,32 +1675,28 @@ async function syncFromGoogleSheets(manual = false) {
     const cloudData = await res.json();
     if (Array.isArray(cloudData) && cloudData.length > 0) {
       const localById = new Map(rowsData.map(r => [String(r.id), r]));
-      rowsData = cloudData.map((r, idx) => {
-        const recId = Number(r.id) || (idx + 1);
-        const localRec = localById.get(String(recId));
+      const mappedCloud = cloudData.map((r, idx) => {
+        const norm = normalizeRecordObject(r, idx + 1);
+        const localRec = localById.get(String(norm.id));
         const mergePhoto = (cloudVal, localVal) => {
           const c = normalizePhotoUrl(cloudVal);
           if (c) return c;
           if (localVal && typeof localVal === 'string' && localVal.startsWith('data:image')) return localVal;
           return '';
         };
-        return {
-          id: recId,
-          NI: String(r.NI ?? ''),
-          DE: String(r.DE ?? ''),
-          ES: String(r.ES ?? ''),
-          PR: String(r.PR ?? ''),
-          NF: String(r.NF ?? ''),
-          FE: formatDisplayDate(r.FE ?? ''),
-          NS: String(r.NS ?? ''),
-          MA: String(r.MA ?? ''),
-          MO: String(r.MO ?? ''),
-          F1: mergePhoto(r.F1, localRec && localRec.F1),
-          F2: mergePhoto(r.F2, localRec && localRec.F2),
-          F3: mergePhoto(r.F3, localRec && localRec.F3),
-          F4: mergePhoto(r.F4, localRec && localRec.F4)
-        };
-      });
+        norm.F1 = mergePhoto(norm.F1, localRec && localRec.F1);
+        norm.F2 = mergePhoto(norm.F2, localRec && localRec.F2);
+        norm.F3 = mergePhoto(norm.F3, localRec && localRec.F3);
+        norm.F4 = mergePhoto(norm.F4, localRec && localRec.F4);
+        return norm;
+      }).filter(r => r.NUM_INVENTARIO || r.DESCRIPCION);
+
+      if (mappedCloud.length === 0) {
+        updateGSheetStatus('⚠️ La nube devolvió filas vacías (se conservó tu base local). Actualiza Apps Script y sube de nuevo.', true);
+        return;
+      }
+
+      rowsData = mappedCloud;
       try { localStorage.setItem(STORE_KEY, JSON.stringify(rowsData)); } catch (_) {}
 
       const params = new URLSearchParams(window.location.search);
@@ -1328,7 +1707,10 @@ async function syncFromGoogleSheets(manual = false) {
         const foundById = rowsData.find(r => String(r.id) === String(idParam));
         if (foundById) targetId = foundById.id;
       } else if (niParam) {
-        const foundByNi = rowsData.find(r => r.NI.toLowerCase() === niParam.toLowerCase());
+        const qNi = niParam.toLowerCase();
+        const foundByNi = rowsData.find(r =>
+          r.NUM_INVENTARIO.toLowerCase() === qNi || formatFullInventoryCode(r).toLowerCase() === qNi
+        );
         if (foundByNi) targetId = foundByNi.id;
       }
 
@@ -1407,6 +1789,10 @@ async function pushToGoogleSheets(manual = false, modifiedRecord = null) {
     finishUploadBlockingModal(true, '¡Listo! Ya puedes seguir', 'Cambios guardados localmente.');
     return;
   }
+  if (!Array.isArray(rowsData) || rowsData.length === 0) {
+    updateGSheetStatus('⚠️ No se puede subir una base vacía a Google Sheets.', true);
+    return;
+  }
   isSavingCloud = true;
   showUploadBlockingModal('Guardando registro y fotografías...', 'Paso 1: Guardando datos en Google Sheets...');
   updateGSheetStatus('Guardando datos y fotos en nube...');
@@ -1418,17 +1804,36 @@ async function pushToGoogleSheets(manual = false, modifiedRecord = null) {
         if (typeof val === 'string' && val.startsWith('data:image')) return '__PENDING__';
         return val;
       };
+      const feFmt = formatDisplayDate(r.FECHA);
       return {
+        // 15 columnas nuevas
+        ROW_ID: r.id,
+        ID: r.ID_DEP,
+        NUM_INVENTARIO: r.NUM_INVENTARIO,
+        'DESCRIPCIÓN': r.DESCRIPCION,
+        ESTADO: r.ESTADO,
+        PRECIO: r.PRECIO,
+        NUM_FACTURA: r.NUM_FACTURA,
+        FECHA: feFmt,
+        NUM_SERIE: r.NUM_SERIE,
+        MARCA: r.MARCA,
+        MODELO: r.MODELO,
+        DIRECCION: r.DIRECCION,
+        AREA: r.AREA,
+        NOMBRE_USUARIO: r.NOMBRE_USUARIO,
+        FECHA_ACTUALIZACION: formatDisplayDate(r.FECHA_ACTUALIZACION),
+        ESTATUS: r.ESTATUS,
+        // Respaldo compatible con Apps Script anterior (evita escribir filas en blanco)
         id: r.id,
-        NI: r.NI,
-        DE: r.DE,
-        ES: r.ES,
-        PR: r.PR,
-        NF: r.NF,
-        FE: formatDisplayDate(r.FE),
-        NS: r.NS,
-        MA: r.MA,
-        MO: r.MO,
+        NI: formatFullInventoryCode(r),
+        DE: r.DESCRIPCION,
+        ES: r.ESTADO,
+        PR: r.PRECIO,
+        NF: r.NUM_FACTURA,
+        FE: feFmt,
+        NS: r.NUM_SERIE,
+        MA: r.MARCA,
+        MO: r.MODELO,
         F1: mapPhotoField(r.F1),
         F2: mapPhotoField(r.F2),
         F3: mapPhotoField(r.F3),
@@ -1468,7 +1873,7 @@ async function pushToGoogleSheets(manual = false, modifiedRecord = null) {
             action: 'uploadPhoto',
             recordId: rec.id,
             slot: idx + 1,
-            fileName: `${rec.NI || 'BIEN'}_${idx + 1}.jpg`,
+            fileName: `${formatFullInventoryCode(rec)}_${idx + 1}.jpg`,
             dataUrl: val
           });
           if (resp && resp.ok && resp.url) {
@@ -1540,9 +1945,6 @@ function copyAppsScriptCode() {
 // CAMBIO DE VISTAS
 // =========================================================================
 function switchView(viewName) {
-  if (!isAdminAuthenticated && viewName !== 'mobile') {
-    viewName = 'mobile';
-  }
   ['scan', 'mobile', 'admin', 'labels'].forEach(v => {
     const sec = document.getElementById('view-' + v);
     const btn = document.getElementById('btn-' + v + '-view');
@@ -1573,7 +1975,7 @@ function getQrPayload(rec) {
     const cleanBase = basePublicUrl.trim().replace(/\/+$/, '');
     return `${cleanBase}/?id=${rec.id}`;
   }
-  return `NI:${rec.NI}|DE:${rec.DE}|ES:${rec.ES}|NS:${rec.NS}|MA:${rec.MA}|MO:${rec.MO}`;
+  return `INV:${formatFullInventoryCode(rec)}|DESC:${rec.DESCRIPCION}|EST:${rec.ESTADO}|NS:${rec.NUM_SERIE}|MA:${rec.MARCA}|MO:${rec.MODELO}|AREA:${rec.AREA}`;
 }
 
 function setQrMode(mode) {
@@ -1630,34 +2032,46 @@ function selectRecord(id) {
     if (el) el.textContent = txt || '—';
   };
 
-  setText('f-title', `${rec.NI} — ${rec.DE}`);
-  setText('v-ni', rec.NI);
-  setText('v-de', rec.DE);
-  setText('v-es', rec.ES);
-  setText('v-pr', rec.PR);
-  setText('v-nf', rec.NF);
-  setText('v-fe', formatDisplayDate(rec.FE));
-  setText('v-ns', rec.NS);
-  setText('v-ma', rec.MA);
-  setText('v-mo', rec.MO);
+  const fullCode = formatFullInventoryCode(rec);
 
-  setText('lbl-ni', rec.NI);
-  setText('lbl-de', rec.DE);
-  setText('lbl-es', rec.ES);
+  setText('f-title', `${fullCode} — ${rec.DESCRIPCION}`);
+  setText('v-ni', fullCode);
+  setText('v-de', rec.DESCRIPCION);
+  setText('v-es', `${rec.ESTADO || '—'} / ${rec.ESTATUS || '—'}`);
+  setText('v-pr', rec.PRECIO);
+  setText('v-nf', rec.NUM_FACTURA);
+  setText('v-fe', formatDisplayDate(rec.FECHA));
+  setText('v-ns', rec.NUM_SERIE);
+  setText('v-ma', rec.MARCA);
+  setText('v-mo', rec.MODELO);
+  setText('v-dir', rec.DIRECCION);
+  setText('v-area', rec.AREA);
+  setText('v-usr', rec.NOMBRE_USUARIO);
+  setText('v-fact', formatDisplayDate(rec.FECHA_ACTUALIZACION));
+  setText('v-est', rec.ESTATUS);
 
-  setText('mob-ni', `NI: ${rec.NI}`);
-  setText('mob-de', rec.DE);
-  setText('mob-es-badge', `ES: ${rec.ES}`);
-  setText('mob-ma', rec.MA);
-  setText('mob-mo', rec.MO);
-  setText('mob-ns', rec.NS);
-  setText('mob-nf', rec.NF);
-  setText('mob-fe', formatDisplayDate(rec.FE));
+  setText('lbl-ni', fullCode);
+  setText('lbl-de', rec.DESCRIPCION);
+  setText('lbl-es', rec.ESTADO);
+
+  setText('mob-ni', rec.ID_DEP ? `ID ${rec.ID_DEP} — INV: ${rec.NUM_INVENTARIO}` : `INV: ${rec.NUM_INVENTARIO}`);
+  setText('mob-de', rec.DESCRIPCION);
+  setText('mob-es-badge', `ESTADO: ${rec.ESTADO || '—'}`);
+  setText('mob-ma', rec.MARCA);
+  setText('mob-mo', rec.MODELO);
+  setText('mob-ns', rec.NUM_SERIE);
+  setText('mob-dir', rec.DIRECCION);
+  setText('mob-area', rec.AREA);
+  setText('mob-usr', rec.NOMBRE_USUARIO);
+  setText('mob-nf', rec.NUM_FACTURA);
+  setText('mob-fe', formatDisplayDate(rec.FECHA));
+  setText('mob-fact', formatDisplayDate(rec.FECHA_ACTUALIZACION));
+  setText('mob-est', rec.ESTATUS);
 
   const badge = document.getElementById('mob-es-badge');
   if (badge) {
-    if (rec.ES === 'N') badge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-blue-400 text-slate-950';
-    else if (rec.ES === 'M') badge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-rose-400 text-slate-950';
+    if (rec.ESTADO === 'N') badge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-blue-400 text-slate-950';
+    else if (rec.ESTADO === 'M') badge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-rose-400 text-slate-950';
     else badge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-400 text-slate-950';
   }
 
@@ -1717,16 +2131,26 @@ function handleScannedText(text) {
     const idParam = u.searchParams.get('id');
     const niParam = u.searchParams.get('ni');
     if (idParam) found = rowsData.find(r => String(r.id) === String(idParam));
-    if (!found && niParam) found = rowsData.find(r => r.NI.toLowerCase() === niParam.toLowerCase());
+    if (!found && niParam) {
+      const qNi = niParam.toLowerCase();
+      found = rowsData.find(r => r.NUM_INVENTARIO.toLowerCase() === qNi || formatFullInventoryCode(r).toLowerCase() === qNi);
+    }
   } catch (_) {}
 
-  if (!found && text.includes('NI:')) {
-    const m = text.match(/NI:([^|]+)/);
-    if (m) found = rowsData.find(r => r.NI.toLowerCase() === m[1].trim().toLowerCase());
+  if (!found && (text.includes('NI:') || text.includes('INV:'))) {
+    const m = text.match(/(?:NI|INV):([^|]+)/);
+    if (m) {
+      const qNi = m[1].trim().toLowerCase();
+      found = rowsData.find(r => r.NUM_INVENTARIO.toLowerCase() === qNi || formatFullInventoryCode(r).toLowerCase() === qNi);
+    }
   }
   if (!found) {
     const q = text.trim().toLowerCase();
-    found = rowsData.find(r => r.NI.toLowerCase() === q || r.NS.toLowerCase() === q);
+    found = rowsData.find(r =>
+      r.NUM_INVENTARIO.toLowerCase() === q ||
+      formatFullInventoryCode(r).toLowerCase() === q ||
+      r.NUM_SERIE.toLowerCase() === q
+    );
   }
   if (found) {
     selectRecord(found.id);
@@ -1742,21 +2166,22 @@ function searchRecords(q) {
     return;
   }
   const matches = rowsData.filter(r =>
-    [r.NI, r.DE, r.ES, r.PR, r.NF, r.FE, r.NS, r.MA, r.MO].some(val =>
-      String(val).toLowerCase().includes(term)
+    [r.ID_DEP, r.NUM_INVENTARIO, formatFullInventoryCode(r), r.DESCRIPCION, r.ESTADO, r.PRECIO, r.NUM_FACTURA, r.FECHA, r.NUM_SERIE, r.MARCA, r.MODELO, r.DIRECCION, r.AREA, r.NOMBRE_USUARIO, r.FECHA_ACTUALIZACION, r.ESTATUS].some(val =>
+      String(val || '').toLowerCase().includes(term)
     )
   ).slice(0, 20);
 
   dd.innerHTML = matches.length
     ? matches.map(r => `
         <button type="button" onclick="selectRecord(${r.id}); document.getElementById('search-dropdown').classList.add('hidden');" class="w-full text-left px-3 py-2 text-xs hover:bg-blue-50 flex justify-between items-center gap-2">
-          <div>
-            <span class="font-mono font-bold text-slate-900">${r.NI}</span>
-            <span class="text-slate-600 ml-1.5">${r.DE}</span>
+          <div class="min-w-0">
+            <span class="font-mono font-bold text-slate-900">${formatFullInventoryCode(r)}</span>
+            <span class="text-slate-700 ml-1.5 font-medium">${r.DESCRIPCION}</span>
+            ${r.NOMBRE_USUARIO ? `<div class="text-[10px] text-slate-500 truncate">${r.AREA || r.DIRECCION} — ${r.NOMBRE_USUARIO}</div>` : ''}
           </div>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${r.ES}</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0">${r.ESTADO || '—'}</span>
         </button>`).join('')
-    : '<div class="px-3 py-2.5 text-xs text-slate-500">Sin coincidencias en los 114 registros.</div>';
+    : `<div class="px-3 py-2.5 text-xs text-slate-500">Sin coincidencias en los ${rowsData.length} registros.</div>`;
   dd.classList.remove('hidden');
 }
 
@@ -1767,31 +2192,46 @@ function renderTable() {
   const q = (document.getElementById('filter-text')?.value || '').trim().toLowerCase();
   const es = document.getElementById('filter-es')?.value || 'ALL';
   const filtered = rowsData.filter(r => {
-    const matchEs = es === 'ALL' || r.ES === es;
-    const matchQ = !q || [r.NI, r.DE, r.ES, r.PR, r.NF, r.FE, r.NS, r.MA, r.MO].some(v => String(v).toLowerCase().includes(q));
+    const matchEs = es === 'ALL' || r.ESTADO === es;
+    const matchQ = !q || [r.ID_DEP, r.NUM_INVENTARIO, formatFullInventoryCode(r), r.DESCRIPCION, r.ESTADO, r.PRECIO, r.NUM_FACTURA, r.FECHA, r.NUM_SERIE, r.MARCA, r.MODELO, r.DIRECCION, r.AREA, r.NOMBRE_USUARIO, r.FECHA_ACTUALIZACION, r.ESTATUS].some(v => String(v || '').toLowerCase().includes(q));
     return matchEs && matchQ;
   });
 
-  document.getElementById('table-count').textContent = `${filtered.length} de ${rowsData.length} registros`;
-  document.getElementById('table-body').innerHTML = filtered.map(r => {
+  const adminNavBtn = document.getElementById('btn-admin-view');
+  if (adminNavBtn) adminNavBtn.textContent = `3. Encargado (${rowsData.length})`;
+  const printAllBtn = document.getElementById('btn-print-all');
+  if (printAllBtn) printAllBtn.textContent = `Imprimir Todas (${rowsData.length})`;
+
+  const countEl = document.getElementById('table-count');
+  if (countEl) countEl.textContent = `${filtered.length} de ${rowsData.length} registros`;
+
+  const tbody = document.getElementById('table-body');
+  if (!tbody) return;
+  tbody.innerHTML = filtered.map(r => {
     const photoCount = getRecordPhotos(r).length;
     return `
       <tr class="hover:bg-slate-50">
-        <td class="px-3 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">${r.NI}</td>
-        <td class="px-3 py-2 font-semibold text-slate-800">${r.DE}</td>
-        <td class="px-3 py-2 text-center font-bold">${r.ES}</td>
-        <td class="px-3 py-2 text-right font-mono text-slate-700">${r.PR}</td>
-        <td class="px-3 py-2 text-slate-600">${r.NF}</td>
-        <td class="px-3 py-2 text-center text-slate-600">${formatDisplayDate(r.FE)}</td>
-        <td class="px-3 py-2 font-mono text-slate-700">${r.NS}</td>
-        <td class="px-3 py-2 text-slate-700">${r.MA}</td>
-        <td class="px-3 py-2 text-slate-700">${r.MO}</td>
-        <td class="px-3 py-2 text-center whitespace-nowrap">
+        <td class="px-2.5 py-2 text-center font-mono font-bold text-rose-700 whitespace-nowrap">${r.ID_DEP || '—'}</td>
+        <td class="px-2.5 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">${r.NUM_INVENTARIO || '—'}</td>
+        <td class="px-2.5 py-2 font-semibold text-slate-800 whitespace-nowrap">${r.DESCRIPCION || '—'}</td>
+        <td class="px-2.5 py-2 text-center font-bold">${r.ESTADO || '—'}</td>
+        <td class="px-2.5 py-2 text-right font-mono text-slate-700 whitespace-nowrap">${r.PRECIO || '—'}</td>
+        <td class="px-2.5 py-2 text-slate-600 whitespace-nowrap">${r.NUM_FACTURA || '—'}</td>
+        <td class="px-2.5 py-2 text-center text-slate-600 whitespace-nowrap">${formatDisplayDate(r.FECHA) || '—'}</td>
+        <td class="px-2.5 py-2 font-mono text-slate-700 whitespace-nowrap">${r.NUM_SERIE || '—'}</td>
+        <td class="px-2.5 py-2 text-slate-700 whitespace-nowrap">${r.MARCA || '—'}</td>
+        <td class="px-2.5 py-2 text-slate-700 whitespace-nowrap">${r.MODELO || '—'}</td>
+        <td class="px-2.5 py-2 text-slate-700 whitespace-nowrap">${r.DIRECCION || '—'}</td>
+        <td class="px-2.5 py-2 text-slate-700 whitespace-nowrap">${r.AREA || '—'}</td>
+        <td class="px-2.5 py-2 text-slate-800 whitespace-nowrap">${r.NOMBRE_USUARIO || '—'}</td>
+        <td class="px-2.5 py-2 text-center text-slate-600 whitespace-nowrap">${formatDisplayDate(r.FECHA_ACTUALIZACION) || '—'}</td>
+        <td class="px-2.5 py-2 text-center font-bold text-slate-700 whitespace-nowrap">${r.ESTATUS || '—'}</td>
+        <td class="px-2.5 py-2 text-center whitespace-nowrap">
           <button onclick="openForm(${r.id})" class="px-2 py-1 text-[10px] font-bold rounded-lg ${photoCount > 0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}">
             📷 ${photoCount}/4
           </button>
         </td>
-        <td class="px-3 py-2 text-center whitespace-nowrap space-x-1">
+        <td class="px-2.5 py-2 text-center whitespace-nowrap space-x-1">
           <button onclick="selectRecord(${r.id}); switchView('scan');" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-100">QR</button>
           <button onclick="selectRecord(${r.id}); switchView('mobile');" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">Móvil</button>
           <button onclick="openForm(${r.id})" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800">Editar</button>
@@ -1808,17 +2248,24 @@ function editCurrent() {
 function openForm(id = null) {
   const modal = document.getElementById('form-modal');
   const rec = id ? rowsData.find(r => r.id === id) : null;
-  document.getElementById('modal-heading').textContent = rec ? `Modificar Activo (${rec.NI})` : 'Registrar Nuevo Activo';
+  const todayStr = new Date().toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  document.getElementById('modal-heading').textContent = rec ? `Modificar Activo (${formatFullInventoryCode(rec)})` : 'Registrar Nuevo Activo';
   document.getElementById('m-id').value = rec ? rec.id : '';
-  document.getElementById('m-ni').value = rec ? rec.NI : '33-';
-  document.getElementById('m-es').value = rec ? rec.ES : 'B';
-  document.getElementById('m-de').value = rec ? rec.DE : '';
-  document.getElementById('m-pr').value = rec ? rec.PR : '';
-  document.getElementById('m-nf').value = rec ? rec.NF : '';
-  document.getElementById('m-fe').value = rec ? formatDisplayDate(rec.FE) : '';
-  document.getElementById('m-ns').value = rec ? rec.NS : 'SIN SERIE';
-  document.getElementById('m-ma').value = rec ? rec.MA : 'SIN MARCA';
-  document.getElementById('m-mo').value = rec ? rec.MO : 'SIN MODELO';
+  document.getElementById('m-id-dep').value = rec ? rec.ID_DEP : '33';
+  document.getElementById('m-ni').value = rec ? rec.NUM_INVENTARIO : '';
+  document.getElementById('m-es').value = rec ? (rec.ESTADO || 'B') : 'B';
+  document.getElementById('m-de').value = rec ? rec.DESCRIPCION : '';
+  document.getElementById('m-pr').value = rec ? rec.PRECIO : '';
+  document.getElementById('m-nf').value = rec ? rec.NUM_FACTURA : '';
+  document.getElementById('m-fe').value = rec ? formatDisplayDate(rec.FECHA) : '';
+  document.getElementById('m-ns').value = rec ? rec.NUM_SERIE : 'SIN SERIE';
+  document.getElementById('m-ma').value = rec ? rec.MARCA : 'SIN MARCA';
+  document.getElementById('m-mo').value = rec ? rec.MODELO : 'SIN MODELO';
+  document.getElementById('m-dir').value = rec ? rec.DIRECCION : '';
+  document.getElementById('m-area').value = rec ? rec.AREA : '';
+  document.getElementById('m-usr').value = rec ? rec.NOMBRE_USUARIO : '';
+  document.getElementById('m-fact').value = rec ? (formatDisplayDate(rec.FECHA_ACTUALIZACION) || todayStr) : todayStr;
+  document.getElementById('m-est').value = rec ? rec.ESTATUS : 'XXX';
 
   currentFormPhotos = rec ? getRecordPhotos(rec) : [];
   renderFormPhotosPreview();
@@ -1844,15 +2291,21 @@ async function saveForm(event) {
   const idVal = document.getElementById('m-id').value;
   const payload = {
     id: idVal ? Number(idVal) : (rowsData.reduce((m, r) => Math.max(m, r.id), 0) + 1),
-    NI: document.getElementById('m-ni').value.trim(),
-    DE: document.getElementById('m-de').value.trim(),
-    ES: document.getElementById('m-es').value.trim(),
-    PR: document.getElementById('m-pr').value.trim(),
-    NF: document.getElementById('m-nf').value.trim(),
-    FE: formatDisplayDate(document.getElementById('m-fe').value.trim()),
-    NS: document.getElementById('m-ns').value.trim(),
-    MA: document.getElementById('m-ma').value.trim(),
-    MO: document.getElementById('m-mo').value.trim(),
+    ID_DEP: document.getElementById('m-id-dep').value.trim(),
+    NUM_INVENTARIO: document.getElementById('m-ni').value.trim(),
+    DESCRIPCION: document.getElementById('m-de').value.trim(),
+    ESTADO: document.getElementById('m-es').value.trim(),
+    PRECIO: document.getElementById('m-pr').value.trim(),
+    NUM_FACTURA: document.getElementById('m-nf').value.trim(),
+    FECHA: formatDisplayDate(document.getElementById('m-fe').value.trim()),
+    NUM_SERIE: document.getElementById('m-ns').value.trim(),
+    MARCA: document.getElementById('m-ma').value.trim(),
+    MODELO: document.getElementById('m-mo').value.trim(),
+    DIRECCION: document.getElementById('m-dir').value.trim(),
+    AREA: document.getElementById('m-area').value.trim(),
+    NOMBRE_USUARIO: document.getElementById('m-usr').value.trim(),
+    FECHA_ACTUALIZACION: formatDisplayDate(document.getElementById('m-fact').value.trim()),
+    ESTATUS: document.getElementById('m-est').value.trim(),
     F1: currentFormPhotos[0] || '',
     F2: currentFormPhotos[1] || '',
     F3: currentFormPhotos[2] || '',
@@ -1981,19 +2434,19 @@ function getFilteredSortedLabels() {
 
   const filtered = rowsData.filter(r => {
     if (!q) return true;
-    if (field === 'NI') return String(r.NI).toLowerCase().includes(q);
-    if (field === 'DE') return String(r.DE).toLowerCase().includes(q);
-    return [r.NI, r.DE, r.NS, r.MA].some(v => String(v).toLowerCase().includes(q));
+    if (field === 'NI') return formatFullInventoryCode(r).toLowerCase().includes(q) || String(r.NUM_INVENTARIO).toLowerCase().includes(q);
+    if (field === 'DE') return String(r.DESCRIPCION).toLowerCase().includes(q);
+    return [r.ID_DEP, r.NUM_INVENTARIO, formatFullInventoryCode(r), r.DESCRIPCION, r.NUM_SERIE, r.MARCA, r.DIRECCION, r.AREA, r.NOMBRE_USUARIO].some(v => String(v || '').toLowerCase().includes(q));
   });
 
   if (sortBy === 'NI_ASC') {
-    filtered.sort((a, b) => String(a.NI).localeCompare(String(b.NI), 'es', { numeric: true }));
+    filtered.sort((a, b) => formatFullInventoryCode(a).localeCompare(formatFullInventoryCode(b), 'es', { numeric: true }));
   } else if (sortBy === 'NI_DESC') {
-    filtered.sort((a, b) => String(b.NI).localeCompare(String(a.NI), 'es', { numeric: true }));
+    filtered.sort((a, b) => formatFullInventoryCode(b).localeCompare(formatFullInventoryCode(a), 'es', { numeric: true }));
   } else if (sortBy === 'DE_ASC') {
-    filtered.sort((a, b) => String(a.DE).localeCompare(String(b.DE), 'es', { sensitivity: 'base' }));
+    filtered.sort((a, b) => String(a.DESCRIPCION).localeCompare(String(b.DESCRIPCION), 'es', { sensitivity: 'base' }));
   } else if (sortBy === 'DE_DESC') {
-    filtered.sort((a, b) => String(b.DE).localeCompare(String(a.DE), 'es', { sensitivity: 'base' }));
+    filtered.sort((a, b) => String(b.DESCRIPCION).localeCompare(String(a.DESCRIPCION), 'es', { sensitivity: 'base' }));
   }
   return filtered;
 }
@@ -2010,11 +2463,11 @@ function renderLabelSelector() {
         <div class="flex items-center gap-3 min-w-0">
           <input type="checkbox" ${checked} onchange="toggleLabelSelection(${r.id}, this.checked)" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
           <div class="min-w-0">
-            <div class="font-mono text-xs font-bold text-slate-900">${r.NI}</div>
-            <div class="text-[11px] text-slate-600 truncate">${r.DE}</div>
+            <div class="font-mono text-xs font-bold text-slate-900">${formatFullInventoryCode(r)}</div>
+            <div class="text-[11px] text-slate-600 truncate">${r.DESCRIPCION}</div>
           </div>
         </div>
-        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0">ES: ${r.ES}</span>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0">EST: ${r.ESTADO || '—'}</span>
       </label>
     `;
   }).join('');
@@ -2048,6 +2501,7 @@ function updateSelectedCounters() {
 }
 
 function buildLabelHtml(rec, qrDomId) {
+  const fullCode = formatFullInventoryCode(rec);
   return `
     <div class="label-1x3 batch-label-item bg-white border border-slate-900 text-black" style="width:3in;height:1in;min-width:3in;max-width:3in;min-height:1in;max-height:1in;padding:0.08in 0.06in;box-sizing:border-box;display:grid;grid-template-columns:0.68in 1fr 0.76in;align-items:start;column-gap:0.05in;overflow:hidden;font-family:Arial,Helvetica,sans-serif;position:relative;">
       <!-- Logo más grande y alineado arriba a la altura del QR -->
@@ -2058,14 +2512,14 @@ function buildLabelHtml(rec, qrDomId) {
       <div style="width:100%;height:0.76in;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;padding-top:0.02in;">
         <div>
           <div style="text-align:left;font-size:12.5px;line-height:1.05;font-weight:900;font-family:'Arial Black',Arial,monospace;letter-spacing:-0.3px;color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-            ${rec.NI}
+            ${fullCode}
           </div>
           <div style="margin-top:0.04in;text-align:left;font-size:7.2px;line-height:1.12;font-weight:700;text-transform:uppercase;color:#111;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:0.24in;">
-            ${rec.DE}
+            ${rec.DESCRIPCION}
           </div>
         </div>
         <div style="display:flex;align-items:baseline;justify-content:space-between;gap:2px;border-top:0.5px solid #cbd5e1;padding-top:1.5px;line-height:1;white-space:nowrap;overflow:hidden;">
-          <span style="font-size:6.8px;font-weight:800;font-family:monospace;color:#000;overflow:hidden;text-overflow:ellipsis;max-width:0.78in;">NS:${rec.NS}</span>
+          <span style="font-size:6.8px;font-weight:800;font-family:monospace;color:#000;overflow:hidden;text-overflow:ellipsis;max-width:0.78in;">NS:${rec.NUM_SERIE}</span>
           <span style="font-size:5px;font-weight:800;color:#1e293b;letter-spacing:-0.15px;flex-shrink:0;">Etiquetado por LUDUSTEAM</span>
         </div>
       </div>
@@ -2240,30 +2694,20 @@ function printQuarterLetterSheet() {
   // Obtener QR ya generado como imagen nítida
   const qrCanvas = document.querySelector('#mob-qr-container canvas');
   const qrImg = document.querySelector('#mob-qr-container img');
-  let qrSrc = '';
-  if (qrCanvas) {
-    qrSrc = qrCanvas.toDataURL('image/png');
-  } else if (qrImg && qrImg.src) {
-    qrSrc = qrImg.src;
-  }
-
-  // Tomar las fotos ya cargadas en la vista móvil para impresión instantánea
-  const loadedImgs = Array.from(document.querySelectorAll('#mob-photos-grid img'))
-    .map(img => img.currentSrc || img.src)
-    .filter(Boolean);
-  const photos = loadedImgs.length ? loadedImgs : getRecordPhotos(rec);
-
-  const esBg = rec.ES === 'N' ? '#60a5fa' : (rec.ES === 'M' ? '#fb7185' : '#34d399');
+  const qrSrc = qrCanvas ? qrCanvas.toDataURL('image/png') : (qrImg ? qrImg.src : '');
+  const photos = getRecordPhotos(rec);
+  const esBg = rec.ESTADO === 'N' ? '#60a5fa' : (rec.ESTADO === 'M' ? '#fb7185' : '#34d399');
   const photoCols = photos.length === 1 ? '1fr' : 'repeat(2, 1fr)';
-  const photoHeight = photos.length <= 2 ? '1.6in' : '1.35in';
+  const photoHeight = photos.length <= 2 ? '1.35in' : '1.12in';
+  const fullCode = formatFullInventoryCode(rec);
 
   const photosHtml = photos.length > 0 ? `
-    <div style="border:1px solid #cbd5e1;border-radius:10px;padding:7px;background:#f8fafc;margin-top:7px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-        <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#475569;">Fotografías del Bien</span>
-        <span style="font-size:9px;font-weight:700;color:#64748b;">${photos.length} / 4</span>
+    <div style="border:1px solid #cbd5e1;border-radius:10px;padding:6px;background:#f8fafc;margin-top:6px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <span style="font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#475569;">Fotografías del Bien</span>
+        <span style="font-size:8.5px;font-weight:700;color:#64748b;">${photos.length} / 4</span>
       </div>
-      <div style="display:grid;grid-template-columns:${photoCols};gap:6px;">
+      <div style="display:grid;grid-template-columns:${photoCols};gap:5px;">
         ${photos.slice(0, 4).map((src, i) => `
           <div style="border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#ffffff;height:${photoHeight};display:flex;align-items:center;justify-content:center;">
             <img src="${src}" referrerpolicy="no-referrer" alt="Foto ${i + 1}" style="width:100%;height:100%;object-fit:cover;display:block;" />
@@ -2277,54 +2721,66 @@ function printQuarterLetterSheet() {
     <div class="sheet-one-page">
       <div style="border:1.5px solid #cbd5e1;border-radius:14px;overflow:hidden;background:#ffffff;">
         <!-- Encabezado compacto -->
-        <div style="background:#e2e8f0;border-bottom:1px solid #cbd5e1;padding:10px 14px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-            <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#334155;background:#ffffff;border:1px solid #cbd5e1;padding:3px 9px;border-radius:999px;">
+        <div style="background:#e2e8f0;border-bottom:1px solid #cbd5e1;padding:9px 13px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span style="font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#334155;background:#ffffff;border:1px solid #cbd5e1;padding:2.5px 9px;border-radius:999px;">
               Ficha Técnica de Inventario
             </span>
-            <span style="font-size:10px;font-weight:900;padding:3px 9px;border-radius:7px;background:${esBg};color:#0f172a;">
-              ES: ${rec.ES || '—'}
+            <span style="font-size:9.5px;font-weight:900;padding:2.5px 9px;border-radius:7px;background:${esBg};color:#0f172a;">
+              ESTADO: ${rec.ESTADO || '—'}
             </span>
           </div>
-          <div style="font-family:monospace;font-size:11px;font-weight:700;color:#475569;">NI: ${rec.NI || '—'}</div>
-          <div style="font-size:15px;font-weight:800;color:#0f172a;line-height:1.2;margin-top:2px;">${rec.DE || '—'}</div>
+          <div style="font-family:monospace;font-size:10.5px;font-weight:700;color:#475569;">${rec.ID_DEP ? `ID ${rec.ID_DEP} — ` : ''}NUM_INVENTARIO: ${rec.NUM_INVENTARIO || '—'} (${fullCode})</div>
+          <div style="font-size:14px;font-weight:800;color:#0f172a;line-height:1.18;margin-top:2px;">${rec.DESCRIPCION || '—'}</div>
         </div>
 
         <!-- Cuerpo compacto -->
-        <div style="padding:10px 14px;">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px;">
-              <div style="font-size:8.5px;font-weight:700;text-transform:uppercase;color:#64748b;">Marca (MA)</div>
-              <div style="font-size:11px;font-weight:700;color:#0f172a;margin-top:2px;">${rec.MA || '—'}</div>
+        <div style="padding:9px 13px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:5px 8px;">
+              <div style="font-size:8px;font-weight:700;text-transform:uppercase;color:#64748b;">Marca</div>
+              <div style="font-size:10.5px;font-weight:700;color:#0f172a;margin-top:1px;">${rec.MARCA || '—'}</div>
             </div>
-            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px;">
-              <div style="font-size:8.5px;font-weight:700;text-transform:uppercase;color:#64748b;">Modelo (MO)</div>
-              <div style="font-size:11px;font-weight:700;color:#0f172a;margin-top:2px;">${rec.MO || '—'}</div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:5px 8px;">
+              <div style="font-size:8px;font-weight:700;text-transform:uppercase;color:#64748b;">Modelo</div>
+              <div style="font-size:10.5px;font-weight:700;color:#0f172a;margin-top:1px;">${rec.MODELO || '—'}</div>
             </div>
-            <div style="grid-column:1 / -1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px;">
-              <div style="font-size:8.5px;font-weight:700;text-transform:uppercase;color:#64748b;">Número de Serie (NS)</div>
-              <div style="font-family:monospace;font-size:11px;font-weight:700;color:#0f172a;margin-top:2px;word-break:break-all;">${rec.NS || '—'}</div>
+            <div style="grid-column:1 / -1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:5px 8px;">
+              <div style="font-size:8px;font-weight:700;text-transform:uppercase;color:#64748b;">Número de Serie</div>
+              <div style="font-family:monospace;font-size:10.5px;font-weight:700;color:#0f172a;margin-top:1px;word-break:break-all;">${rec.NUM_SERIE || '—'}</div>
             </div>
-            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px;">
-              <div style="font-size:8.5px;font-weight:700;text-transform:uppercase;color:#64748b;">No. Factura (NF)</div>
-              <div style="font-size:11px;font-weight:600;color:#0f172a;margin-top:2px;">${rec.NF || '—'}</div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:5px 8px;">
+              <div style="font-size:8px;font-weight:700;text-transform:uppercase;color:#64748b;">Dirección</div>
+              <div style="font-size:10px;font-weight:700;color:#0f172a;margin-top:1px;">${rec.DIRECCION || '—'}</div>
             </div>
-            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px;">
-              <div style="font-size:8.5px;font-weight:700;text-transform:uppercase;color:#64748b;">Fecha (FE)</div>
-              <div style="font-size:11px;font-weight:600;color:#0f172a;margin-top:2px;">${formatDisplayDate(rec.FE) || '—'}</div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:5px 8px;">
+              <div style="font-size:8px;font-weight:700;text-transform:uppercase;color:#64748b;">Área</div>
+              <div style="font-size:10px;font-weight:700;color:#0f172a;margin-top:1px;">${rec.AREA || '—'}</div>
+            </div>
+            <div style="grid-column:1 / -1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:5px 8px;">
+              <div style="font-size:8px;font-weight:700;text-transform:uppercase;color:#64748b;">Usuario Resguardante</div>
+              <div style="font-size:10.5px;font-weight:700;color:#0f172a;margin-top:1px;">${rec.NOMBRE_USUARIO || '—'}</div>
+            </div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:5px 8px;">
+              <div style="font-size:8px;font-weight:700;text-transform:uppercase;color:#64748b;">No. Factura / Fecha</div>
+              <div style="font-size:10px;font-weight:600;color:#0f172a;margin-top:1px;">${rec.NUM_FACTURA || '—'} · ${formatDisplayDate(rec.FECHA) || '—'}</div>
+            </div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:5px 8px;">
+              <div style="font-size:8px;font-weight:700;text-transform:uppercase;color:#64748b;">Actualización / Estatus</div>
+              <div style="font-size:10px;font-weight:600;color:#0f172a;margin-top:1px;">${formatDisplayDate(rec.FECHA_ACTUALIZACION) || '—'} · ${rec.ESTATUS || '—'}</div>
             </div>
           </div>
 
           ${photosHtml}
 
           <!-- Código QR + Pie institucional en bloque compacto -->
-          <div style="margin-top:8px;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#ffffff;">
+          <div style="margin-top:7px;border:1px solid #e2e8f0;border-radius:10px;padding:7px 11px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#ffffff;">
             <div style="text-align:left;flex:1;">
-              <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:3px;">Código QR de Verificación</div>
-              <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#0f172a;line-height:1.25;">MUNICIPIO DE SAN MIGUEL DE ALLENDE, GTO.</div>
-              <div style="font-size:10px;color:#475569;margin-top:2px;">sistema elaborado por <strong style="color:#0f172a;font-weight:800;letter-spacing:0.04em;">LUDUSTEAM</strong></div>
+              <div style="font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:2px;">Código QR de Verificación</div>
+              <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#0f172a;line-height:1.25;">MUNICIPIO DE SAN MIGUEL DE ALLENDE, GTO.</div>
+              <div style="font-size:9.5px;color:#475569;margin-top:2px;">sistema elaborado por <strong style="color:#0f172a;font-weight:800;letter-spacing:0.04em;">LUDUSTEAM</strong></div>
             </div>
-            ${qrSrc ? `<img src="${qrSrc}" alt="QR" style="width:1.1in;height:1.1in;display:block;flex-shrink:0;image-rendering:pixelated;" />` : ''}
+            ${qrSrc ? `<img src="${qrSrc}" alt="QR" style="width:1.05in;height:1.05in;display:block;flex-shrink:0;image-rendering:pixelated;" />` : ''}
           </div>
         </div>
       </div>
@@ -2357,13 +2813,26 @@ function printQuarterLetterSheet() {
 // EXPORTACIÓN CSV Y EXCEL
 // =========================================================================
 function exportCSV() {
-  const headers = ['NI', 'DE', 'ES', 'PR', 'NF', 'FE', 'NS', 'MA', 'MO'];
+  const cols = [
+    ['ID', r => r.ID_DEP],
+    ['NUM_INVENTARIO', r => r.NUM_INVENTARIO],
+    ['DESCRIPCIÓN', r => r.DESCRIPCION],
+    ['ESTADO', r => r.ESTADO],
+    ['PRECIO', r => r.PRECIO],
+    ['NUM_FACTURA', r => r.NUM_FACTURA],
+    ['FECHA', r => formatDisplayDate(r.FECHA)],
+    ['NUM_SERIE', r => r.NUM_SERIE],
+    ['MARCA', r => r.MARCA],
+    ['MODELO', r => r.MODELO],
+    ['DIRECCION', r => r.DIRECCION],
+    ['AREA', r => r.AREA],
+    ['NOMBRE_USUARIO', r => r.NOMBRE_USUARIO],
+    ['FECHA_ACTUALIZACION', r => formatDisplayDate(r.FECHA_ACTUALIZACION)],
+    ['ESTATUS', r => r.ESTATUS]
+  ];
   const csvRows = [
-    headers.join(','),
-    ...rowsData.map(r => headers.map(h => {
-      const val = h === 'FE' ? formatDisplayDate(r[h]) : (r[h] ?? '');
-      return `"${String(val).replace(/"/g, '""')}"`;
-    }).join(','))
+    cols.map(c => c[0]).join(','),
+    ...rowsData.map(r => cols.map(c => `"${String(c[1](r) ?? '').replace(/"/g, '""')}"`).join(','))
   ];
   const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
@@ -2378,15 +2847,21 @@ function exportXLSX() {
     return;
   }
   const cleanRows = rowsData.map(r => ({
-    NI: r.NI,
-    DE: r.DE,
-    ES: r.ES,
-    PR: r.PR,
-    NF: r.NF,
-    FE: formatDisplayDate(r.FE),
-    NS: r.NS,
-    MA: r.MA,
-    MO: r.MO
+    ID: r.ID_DEP,
+    NUM_INVENTARIO: r.NUM_INVENTARIO,
+    'DESCRIPCIÓN': r.DESCRIPCION,
+    ESTADO: r.ESTADO,
+    PRECIO: r.PRECIO,
+    NUM_FACTURA: r.NUM_FACTURA,
+    FECHA: formatDisplayDate(r.FECHA),
+    NUM_SERIE: r.NUM_SERIE,
+    MARCA: r.MARCA,
+    MODELO: r.MODELO,
+    DIRECCION: r.DIRECCION,
+    AREA: r.AREA,
+    NOMBRE_USUARIO: r.NOMBRE_USUARIO,
+    FECHA_ACTUALIZACION: formatDisplayDate(r.FECHA_ACTUALIZACION),
+    ESTATUS: r.ESTATUS
   }));
   const ws = XLSX.utils.json_to_sheet(cleanRows);
   const wb = XLSX.utils.book_new();
@@ -2398,10 +2873,10 @@ function exportXLSX() {
 // REGISTRO GLOBAL DE FUNCIONES E INICIALIZACIÓN
 // =========================================================================
 Object.assign(window, {
-  openAuthModal,
-  closeAuthModal,
-  verifyAdminPassword,
-  logoutAdmin,
+  openImportModal,
+  closeImportModal,
+  handleImportFileSelect,
+  confirmImportDatabase,
   switchView,
   startCamera,
   stopCamera,
@@ -2464,13 +2939,13 @@ window.addEventListener('DOMContentLoaded', () => {
   if (idParam) {
     initialRec = rowsData.find(r => String(r.id) === String(idParam)) || initialRec;
   } else if (niParam) {
-    initialRec = rowsData.find(r => r.NI.toLowerCase() === niParam.toLowerCase()) || initialRec;
+    const qNi = niParam.toLowerCase();
+    initialRec = rowsData.find(r => r.NUM_INVENTARIO.toLowerCase() === qNi || formatFullInventoryCode(r).toLowerCase() === qNi) || initialRec;
   }
 
   if (initialRec) selectRecord(initialRec.id);
-  applyRoleUI();
 
-  if (idParam || niParam || !isAdminAuthenticated) {
+  if (idParam || niParam) {
     switchView('mobile');
   } else {
     switchView('scan');
